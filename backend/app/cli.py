@@ -65,13 +65,35 @@ def load_lima(directory: Path, purge_seed: bool) -> int:
         db.close()
 
 
+def send_test_email(to: str) -> int:
+    from app.services.email_delivery import build_test_email, is_valid_email, send_message, smtp_configured
+
+    if not smtp_configured():
+        print("SMTP no configurado (SMTP_HOST, SMTP_USER, SMTP_PASSWORD).")
+        return 1
+    if not is_valid_email(to):
+        print("Correo destino no válido.")
+        return 1
+    try:
+        send_message(build_test_email(to))
+    except Exception as exc:
+        print(f"Fallo el envío: {type(exc).__name__}")
+        return 1
+    print("Correo de prueba enviado.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
     p_load = sub.add_parser("load-lima", help="Cargar el dataset curado de obras de Lima")
     p_load.add_argument("directory", type=Path)
     p_load.add_argument("--purge-seed", action="store_true", help="Eliminar las obras ficticias del seed")
+    p_mail = sub.add_parser("send-test-email", help="Enviar un correo de prueba con la configuración SMTP")
+    p_mail.add_argument("to")
     args = parser.parse_args(argv)
+    if args.command == "send-test-email":
+        return send_test_email(args.to)
     if args.command == "load-lima":
         return load_lima(args.directory, args.purge_seed)
     return 2

@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import ensure_demo_user, get_current_user
+from app.deps import ApiException, ensure_demo_user, get_current_user
+from app.services.email_delivery import is_deliverable, is_valid_email, smtp_configured
 from app.models import Device, User, utcnow
 from app.schemas import DeviceRegister, UserPatch
 from app.utils import to_utc_iso
@@ -30,6 +31,8 @@ def get_me(user: User = Depends(get_current_user)):
         "consent": user.consent,
         "created_at": to_utc_iso(user.created_at),
         "preferences": user.preferences or {},
+        "email_deliverable": is_deliverable(user.email),
+        "email_delivery_available": smtp_configured(),
     }
 
 
@@ -41,6 +44,14 @@ def patch_me(
 ):
     if body.display_name is not None:
         user.display_name = body.display_name
+    if body.email is not None:
+        email = body.email.strip().lower()
+        if not is_valid_email(email):
+            raise ApiException(422, "validation_error", "Correo no válido.")
+        taken = db.query(User).filter(User.email == email, User.id != user.id).first()
+        if taken:
+            raise ApiException(409, "conflict", "Ese correo ya está registrado.")
+        user.email = email
     if body.consent is not None:
         user.consent = body.consent
     if body.preferences is not None:
@@ -54,6 +65,8 @@ def patch_me(
         "consent": user.consent,
         "created_at": to_utc_iso(user.created_at),
         "preferences": user.preferences or {},
+        "email_deliverable": is_deliverable(user.email),
+        "email_delivery_available": smtp_configured(),
     }
 
 

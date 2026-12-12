@@ -45,6 +45,7 @@ class SubscriptionUpdate(BaseModel):
 
 class UserPatch(BaseModel):
     display_name: str | None = None
+    email: str | None = None  # correo para recibir alertas
     consent: bool | None = None
     preferences: dict | None = None
 

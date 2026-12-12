@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import SessionLocal
 from app.enums import Channel, DeliveryStatus
 from app.models import Notification, utcnow
+from app.services.email_delivery import deliver_pending_emails
 from app.services.event_engine import run_deadline_check_all
 
 scheduler = BackgroundScheduler(timezone="America/Lima")
@@ -19,13 +20,14 @@ def job_deadline_check():
 
 
 def job_deliver_queue():
-    """Procesa entregas pendientes (push/email). En MVP sin FCM/SMTP marca como sent o registra log."""
+    """Envía correos pendientes por SMTP. Push: sin FCM en el MVP se marca como sent (pendiente)."""
     db: Session = SessionLocal()
     try:
+        deliver_pending_emails(db)
         pending = (
             db.query(Notification)
             .filter(
-                Notification.channel.in_([Channel.PUSH.value, Channel.EMAIL.value]),
+                Notification.channel == Channel.PUSH.value,
                 Notification.status == DeliveryStatus.PENDING.value,
             )
             .limit(50)

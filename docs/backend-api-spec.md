@@ -301,7 +301,16 @@ Pares contradictorios (el frontend pide aclaración; el backend los pasa a Gemma
   "preferences": { "home_district": "San Juan de Lurigancho" }
 }
 ```
-#### `PATCH /me` 🔒 — campos parciales de lo anterior (excepto `id`, `email`, `created_at`).
+#### `PATCH /me` 🔒 — campos parciales de lo anterior (excepto `id`, `created_at`).
+**v0.3 — correo para alertas:** `{"email": "vecina@gmail.com"}` guarda el correo donde llegan las alertas del canal
+`email` (422 si no es válido, 409 si ya lo usa otra cuenta). `GET/PATCH /me` añaden:
+- `email_deliverable` (bool): el correo del usuario es real. El usuario demo nace con `demo@obracheck.pe` ⇒ `false`.
+- `email_delivery_available` (bool): el servidor tiene SMTP configurado.
+
+UI: en Perfil › Alertas, si el usuario activa el canal `email` y `email_deliverable == false`, pedir su correo
+(`PATCH /me`) antes de guardar la suscripción. Si `email_delivery_available == false`, mostrar el canal deshabilitado
+("Correo no disponible por ahora"). Los correos se envían desde el scheduler (cada 1 min, hasta 3 intentos); una
+entrega fallida queda `failed` con `last_error` (`smtp_not_configured`, `no_recipient_email`, `smtp_error:<tipo>`).
 #### `POST /me/devices` 🔒
 ```json
 { "fcm_token": "dXk...", "platform": "android" }   // 204. Upsert por token.
