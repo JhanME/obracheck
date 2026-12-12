@@ -71,24 +71,18 @@ def run_agent_now(db: Session = Depends(get_db)):
     return {"run_id": f"run_{uuid4().hex[:8]}", "events_created": events_created}
 
 
-@router.post("/simulate-event")
-def simulate_event(body: SimulateEventRequest, db: Session = Depends(get_db)):
-    work = db.query(Work).filter(Work.id == body.work_id).first()
-    if not work:
-        raise ApiException(404, "not_found", "Obra no encontrada.")
-
+def apply_simulated_changes(db: Session, work: Work, changes: dict) -> tuple[Snapshot, list]:
+    """Crea un snapshot simulado con `changes` sobre el último y evalúa la transición (genera y reparte alertas)."""
     prev = (
         db.query(Snapshot)
         .filter(Snapshot.work_id == work.id)
         .order_by(Snapshot.observed_at.desc())
         .first()
     )
-
     if not db.query(Source).filter(Source.id == "simulated").first():
         db.add(Source(id="simulated", institution="Simulación Demo DevFest", fetched_at=utcnow()))
         db.flush()
 
-    changes = body.changes or {}
     new_snap = Snapshot(
         work_id=work.id,
         status=changes.get("status", prev.status if prev else "en_ejecucion"),
@@ -103,15 +97,23 @@ def simulate_event(body: SimulateEventRequest, db: Session = Depends(get_db)):
         source_id="simulated",
         field_sources={"simulated": "simulated"},
         observed_at=utcnow(),
-        hash=hashlib.sha256(json.dumps(changes, sort_keys=True, default=str).encode()).hexdigest(),
+        hash=hashlib.sha256(json.dumps({**changes, "t": utcnow().isoformat()}, sort_keys=True, default=str).encode()).hexdigest(),
     )
     db.add(new_snap)
     db.flush()
     apply_snapshot_to_work(work, new_snap)
     work.last_updated_at = utcnow()
-
     evs = evaluate_snapshot_transition(db, work, prev, new_snap, simulated=True)
     db.commit()
+    return new_snap, evs
+
+
+@router.post("/simulate-event")
+def simulate_event(body: SimulateEventRequest, db: Session = Depends(get_db)):
+    work = db.query(Work).filter(Work.id == body.work_id).first()
+    if not work:
+        raise ApiException(404, "not_found", "Obra no encontrada.")
+    new_snap, evs = apply_simulated_changes(db, work, body.changes or {})
     return {
         "work_id": work.id,
         "snapshot_id": new_snap.id,

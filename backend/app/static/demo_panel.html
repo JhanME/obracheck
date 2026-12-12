@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ObraCheck · Panel de demo</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5f6b7a; --line:#e3e7ec; --brand:#1d4ed8;
+          --red:#c62828; --green:#2e7d32; --amber:#b26a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+  input { width:100%; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  button { width:100%; font-size:16px; font-weight:600; padding:14px; border:0; border-radius:12px; cursor:pointer;
+           color:#fff; margin-top:10px; }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  .b-red { background:var(--red); } .b-green { background:var(--green); } .b-blue { background:var(--brand); }
+  .b-ghost { background:transparent; color:var(--brand); border:1px solid var(--line); font-weight:500; padding:10px; }
+  .work-name { font-weight:600; font-size:15px; line-height:1.35; }
+  .chips { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { font-size:12px; padding:3px 8px; border-radius:999px; background:#eef2ff; color:#1e3a8a; }
+  .chip.sim { background:#fff4e5; color:var(--amber); }
+  .ev { border-top:1px solid var(--line); padding:10px 0; font-size:14px; }
+  .ev:first-child { border-top:0; }
+  .ev small { color:var(--muted); }
+  .msg { font-size:14px; margin-top:10px; min-height:20px; }
+  .ok { color:var(--green); } .err { color:var(--red); }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Panel de demo · ObraCheck</h1>
+  <p class="sub">Dispara una alerta <b>SIMULADA</b> sobre una obra seguida. Llega a la app (bandeja) y por correo a quien la sigue.</p>
+
+  <section class="card" id="login">
+    <label for="key">Clave de administrador</label>
+    <input id="key" type="password" autocomplete="off" placeholder="ADMIN_KEY">
+    <label for="cui" style="margin-top:12px">CUI de la obra</label>
+    <input id="cui" inputmode="numeric" value="2341531">
+    <button class="b-blue" id="connect">Conectar</button>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <section class="hidden" id="panel">
+    <div class="card">
+      <div class="work-name" id="wName">—</div>
+      <div class="chips">
+        <span class="chip" id="wStatus">—</span>
+        <span class="chip" id="wProgress">—</span>
+        <span class="chip" id="wFollowers">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="b-red" id="btnParalizar" data-s="paralizar">⛔ Paralizar obra</button>
+      <button class="b-green" id="btnReanudar" data-s="reanudar">▶️ Reanudar obra</button>
+      <button class="b-blue" id="btnAvance" data-s="avance">📈 Registrar avance físico (+5%)</button>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>Últimas alertas</b><small class="sub" style="margin:0">se actualiza cada 5 s</small>
+      </div>
+      <div id="events"></div>
+    </div>
+    <button class="b-ghost" id="logout">Cambiar clave u obra</button>
+  </section>
+</main>
+<script>
+const API = "/api/v1/admin/demo";
+const $ = (id) => document.getElementById(id);
+let key = sessionStorage.getItem("oc_admin_key") || "";
+let cui = sessionStorage.getItem("oc_cui") || "2341531";
+let timer = null, busy = false;
+$("cui").value = cui;
+
+const STATUS = { por_iniciar: "Por iniciar", en_ejecucion: "En ejecución", paralizada: "Paralizada", culminada: "Culminada" };
+const CH = { inbox: "app", push: "push", email: "correo" };
+
+async function call(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { "X-Admin-Key": key, "Content-Type": "application/json" } });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((data.error && data.error.message) || data.message || data.detail || ("HTTP " + r.status));
+  return data;
+}
+
+function render(d) {
+  $("wName").textContent = d.work.name;
+  $("wStatus").textContent = "Estado: " + (STATUS[d.work.status] || d.work.status || "—");
+  $("wProgress").textContent = "Avance real: " + (d.work.physical_actual == null ? "no disponible" : d.work.physical_actual + "%");
+  $("wFollowers").textContent = d.followers.length + " seguidor(es)";
+  $("btnParalizar").disabled = !d.can.paralizar;
+  $("btnReanudar").disabled = !d.can.reanudar;
+  const box = $("events"); box.textContent = "";
+  if (!d.events.length) { box.textContent = "Aún no hay alertas para esta obra."; return; }
+  for (const e of d.events) {
+    const div = document.createElement("div"); div.className = "ev";
+    const t = document.createElement("div");
+    t.textContent = e.type + " · " + e.label + (e.simulated ? "  [SIMULADO]" : "");
+    const s = document.createElement("small");
+    const when = new Date(e.detected_at).toLocaleTimeString("es-PE");
+    const del = e.deliveries.map(x => (CH[x.channel] || x.channel) + ": " + (x.status === "sent" ? "enviado" : x.status) +
+                                      (x.last_error ? " (" + x.last_error + ")" : "")).join(" · ");
+    s.textContent = when + (del ? " — " + del : " — sin seguidores que coincidan");
+    div.append(t, s); box.append(div);
+  }
+}
+
+async function refresh() {
+  try { render(await call("/status?cui=" + encodeURIComponent(cui))); }
+  catch (e) { $("msg").className = "msg err"; $("msg").textContent = e.message; }
+}
+
+$("connect").onclick = async () => {
+  key = $("key").value.trim(); cui = $("cui").value.trim();
+  $("loginMsg").textContent = "Conectando…"; $("loginMsg").className = "msg";
+  try {
+    render(await call("/status?cui=" + encodeURIComponent(cui)));
+    sessionStorage.setItem("oc_admin_key", key); sessionStorage.setItem("oc_cui", cui);
+    $("login").classList.add("hidden"); $("panel").classList.remove("hidden");
+    clearInterval(timer); timer = setInterval(refresh, 5000);
+  } catch (e) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = e.message; }
+};
+
+for (const id of ["btnParalizar", "btnReanudar", "btnAvance"]) {
+  $(id).onclick = async (ev) => {
+    if (busy) return; busy = true;
+    const scenario = ev.currentTarget.dataset.s;
+    $("msg").className = "msg"; $("msg").textContent = "Enviando…";
+    try {
+      const d = await call("/trigger", { method: "POST", body: JSON.stringify({ cui, scenario }) });
+      render(d);
+      const names = d.events_created.map(e => e.type + " " + e.label).join(", ");
+      $("msg").className = "msg ok";
+      $("msg").textContent = names ? "✅ Alerta enviada: " + names : "Se registró el cambio, pero no generó alerta nueva.";
+    } catch (e) { $("msg").className = "msg err"; $("msg").textContent = e.message; }
+    busy = false;
+  };
+}
+
+$("logout").onclick = () => {
+  sessionStorage.removeItem("oc_admin_key"); clearInterval(timer);
+  $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); $("key").value = "";
+};
+
+if (key) { $("key").value = key; $("connect").click(); }
+</script>
+</body>
+</html>

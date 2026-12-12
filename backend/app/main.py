@@ -16,6 +16,7 @@ from app.routers import (
     auth,
     catalogs,
     evidence,
+    demo_panel,
     explain,
     report_assistant,
     health,
@@ -105,3 +106,5 @@ app.include_router(notifications.router, prefix=API_PREFIX)
 app.include_router(reports.router, prefix=API_PREFIX)
 app.include_router(report_assistant.router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)
+app.include_router(demo_panel.router, prefix=API_PREFIX)
+app.include_router(demo_panel.page_router)
