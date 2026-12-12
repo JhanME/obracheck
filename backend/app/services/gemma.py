@@ -211,7 +211,8 @@ def _call_gemma_api(
         f'"priority_suggestion":"informativa|seguimiento|atencion|atencion_prioritaria"}}'
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    # La clave va en cabecera, nunca en la URL: los errores de httpx incluyen la URL y acabarían en logs.
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {
         "contents": [
             {
@@ -221,17 +222,36 @@ def _call_gemma_api(
                 ]
             }
         ],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+        "generationConfig": generation_config(),
     }
 
-    with httpx.Client(timeout=45.0) as client:
-        resp = client.post(url, json=payload)
+    with httpx.Client(timeout=get_settings().gemma_timeout_s) as client:
+        resp = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
         resp.raise_for_status()
         data = resp.json()
 
-    raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
+    raw_text = response_text(data)
     parsed = GemmaAnalysisOutput.model_validate_json(raw_text)
     return parsed, raw_text
+
+
+def generation_config() -> dict:
+    cfg = {"responseMimeType": "application/json", "temperature": 0.2}
+    level = get_settings().gemma_thinking_level
+    if level:
+        cfg["thinkingConfig"] = {"thinkingLevel": level}
+    return cfg
+
+
+def response_text(data: dict) -> str:
+    """Texto de la respuesta, ignorando partes de razonamiento ("thought") que pueden devolver los modelos Gemma 4."""
+    parts = data["candidates"][0]["content"]["parts"]
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        text = text[4:] if text.lower().startswith("json") else text
+    return text.strip()
 
 
 def run_evidence_analysis(db: Session, analysis: Analysis) -> Analysis:
@@ -338,7 +358,7 @@ def run_evidence_analysis(db: Session, analysis: Analysis) -> Analysis:
         analysis.error = {
             "code": "upstream_unavailable",
             "message": "No pudimos analizar ahora. Puedes reintentar.",
-            "detail": str(exc)[:200],
+            "detail": type(exc).__name__,
         }
         analysis.completed_at = utcnow()
 

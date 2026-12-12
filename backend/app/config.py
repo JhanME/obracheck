@@ -19,7 +19,10 @@ class Settings(BaseSettings):
     allow_user_header: bool = False
 
     gemma_api_key: str = ""
-    gemma_model: str = "gemma-3-27b-it"
+    gemma_model: str = "gemma-4-26b-a4b-it"
+    gemma_timeout_s: float = 60.0
+    # Gemma 4 "piensa" antes de responder: minimal baja la latencia de ~45 s a ~9 s. "" = sin configurar.
+    gemma_thinking_level: str = "minimal"
     gemma_simulated: bool = True
 
     tol_atraso_pp: float = 10.0

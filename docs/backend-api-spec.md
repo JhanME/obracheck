@@ -456,7 +456,7 @@ Reglas:
 #### "Explícame esta obra" (v0.3): servidor → Gemma local → plantilla
 
 **Cadena en la app** (cada paso solo si el anterior no da resultado):
-1. **Servidor** — si hay conexión y `GET /health` → `explain_engine: "server"`: `POST /works/{id}/explain` con timeout de **8 s**.
+1. **Servidor** — si hay conexión y `GET /health` → `explain_engine: "server"`: `POST /works/{id}/explain` con timeout de **15 s** (la 1.ª vez por obra tarda ~9 s; luego sale de caché).
    Usar la respuesta si `engine == "server"`.
 2. **Gemma local** — si no hubo respuesta del servidor (sin red, timeout, error) **o** el servidor respondió `engine: "template"`,
    y el modelo local está descargado: pasar `prompt` (de `explain-context` en caché) tal cual al modelo; validar la salida con

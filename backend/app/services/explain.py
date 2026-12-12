@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import Snapshot, Source, Work, WorkExplanation, utcnow
+from app.services.gemma import generation_config, response_text
 from app.services.work_index import LOCATION_NOTES
 from app.utils import calc_time_elapsed_pct, lima_today, normalize_text
 
@@ -299,12 +300,12 @@ def call_server_model(prompt: str) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemma_model}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
+        "generationConfig": generation_config(),
     }
     with httpx.Client(timeout=s.explain_timeout_s) as client:
-        resp = client.post(url, params={"key": s.gemma_api_key}, json=payload)
+        resp = client.post(url, headers={"x-goog-api-key": s.gemma_api_key}, json=payload)
         resp.raise_for_status()
-    return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+    return response_text(resp.json())
 
 
 def explain_on_server(db: Session, work: Work) -> dict:
@@ -325,7 +326,7 @@ def explain_on_server(db: Session, work: Work) -> dict:
             try:
                 out, reason = validate_explanation(call_server_model(prompt), rules)
             except Exception as exc:  # caída, cuota o timeout: no se inventa nada
-                logger.warning("Gemma no pudo explicar %s: %s", work.id, exc)
+                logger.warning("Gemma no pudo explicar %s: %s", work.id, type(exc).__name__)
                 out, reason = None, "upstream_unavailable"
                 break
             if out:
