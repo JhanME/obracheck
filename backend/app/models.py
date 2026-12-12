@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -11,6 +11,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Index,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -75,6 +76,7 @@ class Ingestion(Base):
 
 class Work(Base):
     __tablename__ = "works"
+    __table_args__ = (Index("ix_works_geo_lat_lon", "geo_quality", "lat", "lon"),)
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: gen_id("w"))
     cui: Mapped[str | None] = mapped_column(String(32), index=True, nullable=True)
@@ -91,6 +93,25 @@ class Work(Base):
     geo_quality: Mapped[str] = mapped_column(String(16), default="invalid", index=True)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    # Identificador estable en el dataset de origen (p. ej. id_obra_interno de obras_lima).
+    external_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    # Procedencia del punto: "work" (coordenada propia de la obra) | "investment" (punto de la
+    # inversión en GeoInvierte, aproximado) | None (sin ubicación).
+    location_source: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # monto_obra de INFOBRAS: no equivale a presupuesto inicial ni a monto contratado.
+    reported_amount: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Atributos descriptivos de la fuente (tipo de obra, contratista, url de ficha...).
+    extra: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+    # Campos derivados para filtrar en SQL sin recorrer obras en Python.
+    search_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    districts_norm: Mapped[str | None] = mapped_column(String(500), nullable=True)  # "|ate|la molina|"
+    current_snapshot_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    current_status: Mapped[str | None] = mapped_column(String(32), index=True, nullable=True)
+    current_end_date: Mapped[date | None] = mapped_column(Date, index=True, nullable=True)
+    current_physical_planned: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_physical_actual: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     snapshots: Mapped[list["Snapshot"]] = relationship(
         back_populates="work", order_by="desc(Snapshot.observed_at)"
@@ -272,7 +293,10 @@ class Event(Base):
 
 class Notification(Base):
     __tablename__ = "notifications"
-    __table_args__ = (UniqueConstraint("event_id", "user_id", "channel", name="uq_notif_event_user_channel"),)
+    __table_args__ = (
+        UniqueConstraint("event_id", "user_id", "channel", name="uq_notif_event_user_channel"),
+        Index("ix_notifications_user_read", "user_id", "read_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: gen_id("n"))
     event_id: Mapped[str] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
@@ -303,3 +327,55 @@ class Report(Base):
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MediaSearch(Base):
+    """Estado de la búsqueda de menciones en medios de una obra (caché + polling)."""
+
+    __tablename__ = "media_searches"
+
+    work_id: Mapped[str] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), primary_key=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|running|done|failed
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    searched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    queries: Mapped[list] = mapped_column(JSON, default=list)
+    social_checked: Mapped[bool] = mapped_column(Boolean, default=False)
+    social_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ai_checked: Mapped[bool] = mapped_column(Boolean, default=False)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class MediaMention(Base):
+    """Nota de prensa / TV o publicación en redes relacionada (no verificada) con una obra."""
+
+    __tablename__ = "media_mentions"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    work_id: Mapped[str] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # news | social
+    source_type: Mapped[str] = mapped_column(String(16))  # medio | oficial | red_social
+    source_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    source_domain: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    title: Mapped[str] = mapped_column(String(500))
+    url: Mapped[str] = mapped_column(String(1000))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    snippet: Mapped[str | None] = mapped_column(Text, nullable=True)
+    relevance: Mapped[str] = mapped_column(String(16))  # alta | media
+    score: Mapped[float] = mapped_column(Float, default=0.0)
+    match_terms: Mapped[list] = mapped_column(JSON, default=list)
+    contains_allegations: Mapped[bool] = mapped_column(Boolean, default=False)
+    provider: Mapped[str] = mapped_column(String(32))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WorkExplanation(Base):
+    """Explicación generada en el servidor; se reutiliza mientras los datos de la obra no cambien."""
+
+    __tablename__ = "work_explanations"
+
+    work_id: Mapped[str] = mapped_column(ForeignKey("works.id", ondelete="CASCADE"), primary_key=True)
+    context_hash: Mapped[str] = mapped_column(String(64))
+    prompt_version: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    model_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

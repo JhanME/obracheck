@@ -1,3 +1,5 @@
+import secrets
+
 from fastapi import Depends, Header
 from sqlalchemy.orm import Session
 
@@ -57,6 +59,8 @@ def get_current_user(
     Si se envía X-User-Id o Bearer demo:<id>, resuelve ese usuario (útil para probar T12).
     """
     uid = "u_demo"
+    if not get_settings().allow_user_header:
+        return ensure_demo_user(db)
     if x_user_id:
         uid = x_user_id.strip()
     elif authorization and authorization.lower().startswith("bearer "):
@@ -85,5 +89,7 @@ def get_optional_user(
 
 def require_admin_key(x_admin_key: str | None = Header(default=None, alias="X-Admin-Key")):
     settings = get_settings()
-    if x_admin_key != settings.admin_key:
+    if not settings.admin_key:
+        raise ApiException(403, "forbidden", "Administración deshabilitada: configura ADMIN_KEY en el servidor.")
+    if not x_admin_key or not secrets.compare_digest(x_admin_key, settings.admin_key):
         raise ApiException(401, "unauthorized", "X-Admin-Key inválida o ausente.")

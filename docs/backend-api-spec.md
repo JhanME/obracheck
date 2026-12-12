@@ -9,7 +9,7 @@
 > todas las rutas 🔒 de este documento se atienden **sin token** y operan sobre ese usuario. Los endpoints de `/auth/*`
 > quedan documentados solo como fase posterior (P2).
 >
-> Estado: **propuesta v0.2 — 12/12/2026**. Prioridades: **P0** = MVP de la demo, **P1** = deseable en la hackathon, **P2** = fase posterior.
+> Estado: **v0.3 — 12/12/2026** (v0.3: `location_source`, `location_note`, `reported_amount`, `details`, `truncated` en el mapa; ingesta del dataset `obras_lima`). Prioridades: **P0** = MVP de la demo, **P1** = deseable en la hackathon, **P2** = fase posterior.
 
 ---
 
@@ -58,7 +58,9 @@
 
 Reglas de oro (de la especificación):
 
-- **Las claves (Gemma, FCM, SMTP, BD) viven solo en el servidor.** El cliente nunca llama a Gemma directamente.
+- **Las claves (Gemma, FCM, SMTP, BD) viven solo en el servidor.** El cliente nunca llama a la API de Gemma en la nube.
+  Excepción acordada (v0.3): la app puede correr **Gemma local en el teléfono** (sin clave) solo para *explicar* una obra
+  sin conexión, con el prompt y las reglas que entrega el backend (§5.5, `explain-context`). La verificación con foto sigue en el servidor.
 - **La decisión de enviar una alerta es del motor determinista, no del modelo.**
 - **Dato faltante = `null`, nunca `0`.** El frontend muestra "No disponible".
 - **No se afirma corrupción** ni se infiere paralización por una sola visita ni avance porcentual por una foto.
@@ -141,6 +143,9 @@ Stack sugerido (ajustable): **FastAPI + Pydantic v2**, PostgreSQL + PostGIS (o S
 | 18 | GET | `/works/{id}/snapshots` | 🌐 | P1 | Historial de versiones | Ficha › Historial |
 | 19 | GET | `/works/{id}/events` | 🌐 | P1 | Eventos A01–A11 de la obra | Ficha › Historial |
 | 20 | POST | `/works/{id}/chat` | 🔒 | P2 | Pregunta a Gemma sobre la obra | Ficha › Preguntar |
+| 20c | GET | `/works/{id}/explain-context` | 🌐 | P1 | Datos + prompt + reglas + plantilla para explicar sin conexión (cachear) | Ficha › Explícame |
+| 20d | POST | `/works/{id}/explain` | 🌐 | P1 | Explicación con Gemma del servidor (o plantilla) | Ficha › Explícame |
+| 20b | GET | `/works/{id}/media` | 🌐 | P1 | Menciones en prensa/TV y, en casos extremos, redes (no verificadas) | Ficha › En los medios |
 | **Seguimiento y suscripción** |||||||
 | 21 | GET | `/me/subscription` | 🔒 | **P0** | Preferencias de vigilancia | Mi zona, Perfil |
 | 22 | PUT | `/me/subscription` | 🔒 | **P0** | Guardar preferencias completas | Mi zona |
@@ -355,12 +360,18 @@ Pares contradictorios (el frontend pide aclaración; el backend los pasa a Gemma
 }
 ```
 
+> **Campo nuevo (v0.3) `location_source`** en items de `/works`, `/works/map` y en `/works/{id}`:
+> `"work"` (coordenada propia de la obra) · `"investment"` (punto de la **inversión** en GeoInvierte: aproximado,
+> varias obras de una misma inversión comparten el punto) · `null` (sin ubicación). Con el dataset real de Lima
+> todas las obras ubicadas son `investment`: mostrar el aviso "Ubicación aproximada" y agrupar marcadores (clustering).
+
 #### `GET /works/map` 🌐 — marcadores ligeros
 Mismos filtros que `/works` + `bbox=minLon,minLat,maxLon,maxLat`. **Solo** `geo_quality = valid`. Sin paginación (máx. 5 000).
 ```json
-{ "items": [ { "id": "w_8f2a", "lat": -11.985, "lon": -77.003, "status": "en_ejecucion", "name": "Mejoramiento de pistas..." } ],
-  "excluded_unlocated": 12 }
+{ "items": [ { "id": "w_8f2a", "lat": -11.985, "lon": -77.003, "status": "en_ejecucion", "name": "Mejoramiento de pistas...", "location_source": "investment" } ],
+  "excluded_unlocated": 12, "truncated": false }
 ```
+`truncated: true` si hay más de 5 000 marcadores: enviar `bbox` del viewport (el dataset de Lima tiene ~6 000 obras ubicadas).
 `excluded_unlocated` permite al frontend mostrar "12 obras sin ubicación verificada; búscalas por nombre".
 
 #### `GET /works/{id}` 🌐/🔒 — ficha de obra
@@ -412,6 +423,21 @@ Mismos filtros que `/works` + `bbox=minLon,minLat,maxLon,maxLat`. **Solo** `geo_
   "stats": { "evidence_count": 3, "open_events": 1 }
 }
 ```
+Campos nuevos (v0.3, opcionales para el cliente):
+```json
+{
+  "location_source": "investment",
+  "location_note": "Ubicación aproximada: es el punto georreferenciado de la inversión en GeoInvierte (MEF)...",
+  "reported_amount": 1962142.09,
+  "details": { "codigo_infobras": "12", "work_type": "Educación/Cultura", "modality": "Contrata",
+               "contractor": "AZAF CONTRATISTAS GENERALES S.R.L.", "source_url": "https://infobras.contraloria.gob.pe/...",
+               "districts": ["Lince", "San Isidro"] }
+}
+```
+- `location_note` es `null` salvo que la ubicación sea aproximada.
+- `reported_amount` es el "monto de obra" de INFOBRAS: **no** es presupuesto inicial ni monto contratado (mostrarlo como "Monto reportado"). Los `budget_*` del snapshot siguen en `null` si la fuente no los trae.
+- `details` trae solo las claves con dato; `districts` aparece en obras multidistritales.
+
 Reglas:
 - Cualquier campo sin dato ⇒ `null` (T03). Listas vacías ⇒ `[]`.
 - `time_elapsed_pct` = (hoy − start_date)/(end_date − start_date)·100, acotado 0–100; `null` si faltan fechas. **Se muestra separado del avance físico.**
@@ -426,6 +452,99 @@ Reglas:
 ```json
 { "items": [ { "id": "evt_9", "type": "A06", "detected_at": "2026-12-10T05:10:00Z", "summary": "El presupuesto vigente pasó de S/ 4 500 000 a S/ 5 120 000.", "simulated": false } ] }
 ```
+
+#### "Explícame esta obra" (v0.3): servidor → Gemma local → plantilla
+
+**Cadena en la app** (cada paso solo si el anterior no da resultado):
+1. **Servidor** — si hay conexión y `GET /health` → `explain_engine: "server"`: `POST /works/{id}/explain` con timeout de **8 s**.
+   Usar la respuesta si `engine == "server"`.
+2. **Gemma local** — si no hubo respuesta del servidor (sin red, timeout, error) **o** el servidor respondió `engine: "template"`,
+   y el modelo local está descargado: pasar `prompt` (de `explain-context` en caché) tal cual al modelo; validar la salida con
+   `validation` (reglas abajo). Si no pasa, no reintentar más de 1 vez.
+3. **Plantilla** — `template` de `explain-context` (siempre presente, ya validada). Si tampoco hay caché de esa obra:
+   mostrar "Sin conexión: abre esta obra con internet una vez para poder explicarla sin conexión".
+
+Mostrar siempre el origen: `server` → "Generado por IA en el servidor"; local → "Generado por IA en tu teléfono (sin conexión)";
+plantilla → "Resumen automático de datos oficiales". Las fuentes se muestran desde `context.fuentes`.
+
+**Caché en el teléfono**: guardar `explain-context` de las obras abiertas, seguidas y cercanas (descarga en wifi). Invalidar cuando
+cambie `context_hash` o `prompt_version` (comparar con `/health.explain_prompt_version`). El modelo local (Gemma 4 E2B/E4B vía
+`flutter_gemma` + LiteRT-LM) se descarga solo con wifi y con confirmación del usuario; si el equipo no lo soporta, saltar al paso 3.
+
+**Sin conexión, la verificación con foto no se analiza en el teléfono**: guardar la evidencia en una cola local y enviarla
+(`POST /evidence` + `analyze`) al recuperar conexión.
+
+#### `GET /works/{id}/explain-context` 🌐
+```json
+{
+  "work_id": "w_...", "prompt_version": "explain-v1", "context_hash": "9f2c...",
+  "context": { "obra": {...}, "situacion": {...}, "ampliaciones": {...}, "control": {...}, "ubicacion": {...},
+               "fuentes": [{ "id": "src_infobras_123", "institucion": "INFOBRAS – Contraloría (ficha de obra)" }], "notas": [...] },
+  "instructions": "Eres un asistente que explica obras públicas...",
+  "output_schema": { "summary": "...", "key_points": ["..."], "missing_data": ["..."], "what_you_can_do": ["..."] },
+  "prompt": "<texto completo para el modelo local>",
+  "validation": { "forbidden_terms": ["corrupcion", "robo", "..."], "allowed_years": [2017, 2026],
+                  "allowed_percentages": [35.5, 80.0, 100.0], "percentage_tolerance": 1.0,
+                  "max_summary_chars": 600, "max_key_points": 5, "max_actions": 3 },
+  "template": { "summary": "...", "key_points": ["..."], "missing_data": ["..."], "what_you_can_do": ["..."] }
+}
+```
+**Reglas de validación de la salida local** (las mismas que aplica el servidor):
+1. Parsear JSON con el esquema; `summary` no vacío. Recortar `summary` a `max_summary_chars` y las listas a sus máximos.
+2. Normalizar el texto (minúsculas, sin tildes): si contiene algún `forbidden_terms` (como inicio de palabra) ⇒ rechazar.
+3. Todo año `1990–2099` que aparezca debe estar en `allowed_years` ⇒ si no, rechazar.
+4. Todo número seguido de `%` debe estar a ±`percentage_tolerance` de algún `allowed_percentages` ⇒ si no, rechazar.
+
+#### `POST /works/{id}/explain` 🌐
+```json
+{ "work_id": "w_...", "prompt_version": "explain-v1", "context_hash": "9f2c...",
+  "engine": "server", "model_version": "gemma-3-27b-it",
+  "explanation": { "summary": "...", "key_points": ["..."], "missing_data": ["..."], "what_you_can_do": ["..."] },
+  "generated_at": "2026-12-12T19:00:00+00:00", "fallback_reason": null }
+```
+`engine: "template"` con `fallback_reason` ∈ `server_model_not_configured` | `upstream_unavailable` | `invalid_json` |
+`forbidden_terms` | `unknown_year` | `unknown_percentage` ⇒ la app intenta su Gemma local (paso 2) antes de mostrar la plantilla.
+El servidor cachea la explicación por obra mientras no cambien sus datos.
+
+`GET /health` añade `explain_engine` (`server` | `template`) y `explain_prompt_version`.
+
+#### `GET /works/{id}/media` 🌐 — menciones en medios (v0.3)
+Búsqueda automática de notas de prensa y canales de TV sobre la obra y, **solo en casos extremos**, publicaciones en
+redes sociales. Asíncrono con caché de 24 h: la primera llamada devuelve `status: "pending"`; **consultar cada 3 s
+(máx. ~30 s) mientras sea `pending`/`running`**. Luego responde de inmediato desde caché.
+```json
+{
+  "work_id": "w_8f2a",
+  "status": "done",
+  "searched_at": "2026-12-12T18:00:00Z",
+  "search_terms": ["\"lloque yupanqui\" Los Olivos", "\"parque zonal\" Los Olivos obra"],
+  "ai_checked": false,
+  "news": [
+    { "id": "md_...", "source_type": "medio", "source_name": "RPP Noticias", "source_domain": "rpp.pe",
+      "title": "Los Olivos: Parque Zonal Lloque Yupanqui sigue cerrado tras dos años de obras",
+      "url": "https://news.google.com/rss/articles/...", "published_at": "2016-10-08T05:00:00Z",
+      "relevance": "alta", "match_terms": ["lloque yupanqui", "los olivos", "parque zonal"], "contains_allegations": false }
+  ],
+  "news_disclaimer": "Notas de medios encontradas automáticamente por coincidencia de nombre y ubicación...",
+  "social": [
+    { "id": "md_...", "source_type": "red_social", "source_name": "Facebook", "source_domain": "facebook.com",
+      "title": "...", "snippet": "...", "url": "https://www.facebook.com/...", "published_at": null,
+      "relevance": "alta", "match_terms": ["..."], "contains_allegations": true, "verified": false }
+  ],
+  "social_checked": true,
+  "social_reason": "La obra figura como paralizada.",
+  "social_disclaimer": "Publicaciones en redes sociales NO verificadas. Pueden contener información falsa..."
+}
+```
+- `status`: `pending` | `running` | `done` | `failed` (proveedor caído: listas vacías, **no** se inventa nada) | `disabled`.
+- `source_type`: `medio` | `oficial` (gob.pe) | `red_social`. `relevance`: `alta` (frase distintiva + distrito + contexto de obra) | `media` ("posible relación").
+- **Redes** solo se consultan si la obra está paralizada, con plazo vencido sin culminar o con informe de control, y solo se
+  incluyen publicaciones con coincidencia fuerte. Mostrarlas en una sección aparte, colapsada, con `social_disclaimer`
+  visible y etiqueta "No verificado". Si `contains_allegations: true`, aviso reforzado ("contiene acusaciones sin verificar").
+  `social` vacío y `social_checked: false` ⇒ no mostrar la sección.
+- Mostrar solo título, medio, fecha y enlace (abrir en navegador externo). Las menciones **no** generan alertas ni se usan como
+  hecho en análisis o reportes.
+- `ai_checked: true` cuando Gemma confirmó qué titulares se refieren a esta obra.
 
 #### `POST /works/{id}/chat` 🔒 (P2)
 ```json
@@ -683,6 +802,15 @@ Relaciones: Work 1:N Snapshot/Evidence/Event/Extension/Incident/Document; User 1
 
 ## 7. Ingesta del CSV unificado
 
+> **v0.3 — Dataset curado `obras_lima` (formato real en uso).** `POST /admin/ingestions` (o `python -m app.cli load-lima data/obras_lima`)
+> reconoce por columnas tres archivos del dataset y los carga en este orden: `obras_publicas_lima.csv` (obras + snapshot,
+> una obra por `id_obra_interno`), `contratos.csv` (documentos de contrato y ampliaciones cuando `fecha_fin_actualizada > fecha_fin_inicial`)
+> e `informes_contraloria.csv` (informes de control). Estados INFOBRAS: Finalizado/En recepción/En liquidación → `culminada`,
+> En ejecución → `en_ejecucion`, Sin ejecución/No iniciada → `por_iniciar`, Paralizada/Suspendida → `paralizada`.
+> Fechas parciales (`AAAA`, `AAAA-MM`) ⇒ `null`. La **primera carga es línea base y no genera alertas**; las siguientes sí.
+> La ingesta por API ahora es asíncrona: responde 202 `{ "id", "status": "processing" }` y se consulta con `GET /admin/ingestions/{id}`.
+> El formato de columnas de abajo sigue aceptándose (seed de demo).
+
 El subgrupo de datos entrega **un CSV** (UTF-8, separador `,`, encabezado en la primera fila). Columnas acordadas *propuestas* — **confirmar con el subgrupo datos hoy**:
 
 | Columna CSV | → Campo | Normalización |
@@ -737,7 +865,7 @@ Determinista, en Python, **antes** de llamar a Gemma. Fechas de negocio en Ameri
 | A02 Obra atrasada | `cur.physical_actual < cur.physical_planned − TOL_ATRASO` (default 10 pp), ambos no nulos, y no lo estaba en prev | `A02:{work_id}:{cur.observed_at:%Y-%m}` |
 | A03 Obra paralizada | `prev.status ≠ paralizada` y `cur.status = paralizada` (documentado en fuente) | `A03:{work_id}:{cur.id}` |
 | A04 Próxima a vencer | `0 ≤ end_date − hoy ≤ N_DIAS` (default 15), status ∉ {culminada} | `A04:{work_id}:{end_date}` (una por versión de plazo) |
-| A05 Plazo vencido | `hoy > end_date`, status ∉ {culminada}, **y no existe ampliación posterior** ni snapshot más reciente con nueva `end_date` (T04) | `A05:{work_id}:{end_date}` |
+| A05 Plazo vencido | `hoy > end_date` y vencido hace ≤ `A05_MAX_DAYS_OVERDUE` días (default 30), status ∉ {culminada}, **y no existe ampliación posterior** ni snapshot más reciente con nueva `end_date` (T04) | `A05:{work_id}:{end_date}` |
 | A06 Aumento de presupuesto | `cur.budget_current > prev.budget_current` (ambos no nulos) | `A06:{work_id}:{cur.budget_current}` |
 | A07 Posible inconsistencia | Análisis con `result = possible_inconsistency` y ≥ 1 finding con fuente oficial | `A07:{work_id}:{analysis_id}` |
 | A08 Obra reactivada | `prev.status = paralizada` y `cur.status = en_ejecucion` | `A08:{work_id}:{cur.id}` |

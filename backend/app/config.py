@@ -12,8 +12,11 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./obracheck.db"
     upload_dir: str = "storage/uploads"
 
-    admin_key: str = "devfest-admin-2026"
+    admin_key: str = ""  # vacío = endpoints /admin deshabilitados
     no_auth_demo: bool = True
+    # Permite elegir usuario con X-User-Id / Bearer demo:<id>. Solo para pruebas: en un
+    # despliegue abierto deja que cualquiera lea evidencias y reportes ajenos (rompe T12).
+    allow_user_header: bool = False
 
     gemma_api_key: str = ""
     gemma_model: str = "gemma-3-27b-it"
@@ -21,6 +24,21 @@ class Settings(BaseSettings):
 
     tol_atraso_pp: float = 10.0
     days_near_deadline: int = 15
+    # A05 solo para plazos vencidos hace como máximo N días: un plazo vencido hace años en una
+    # ficha desactualizada no es una novedad que deba notificarse.
+    a05_max_days_overdue: int = 30
+
+    # Explicación de obras (servidor; el teléfono usa su Gemma local si el servidor no responde)
+    explain_timeout_s: float = 25.0
+
+    # Menciones en medios (GET /works/{id}/media)
+    media_search_enabled: bool = True
+    media_cache_hours: int = 24
+    media_max_news: int = 10
+    # Redes sociales: apagado salvo clave de Brave Search y activación explícita.
+    social_search_enabled: bool = False
+    brave_api_key: str = ""
+    media_max_social: int = 5
 
     smtp_host: str = ""
     smtp_port: int = 587

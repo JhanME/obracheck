@@ -11,7 +11,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY data ./data
 COPY storage ./storage
-COPY .env.example ./.env
 
 RUN mkdir -p /app/db /app/storage/uploads
 

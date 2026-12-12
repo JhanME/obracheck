@@ -7,3 +7,9 @@ __pycache__/
 storage/uploads/*
 !storage/uploads/.gitkeep
 .pytest_cache/
+
+# Dataset obras_lima: archivos pesados (>50 MB) y crudos se transfieren aparte, no por git
+data/obras_lima/originales/
+data/obras_lima/versiones/
+data/obras_lima/trazabilidad_datos_oficiales.csv
+data/obras_lima/registros_oficiales.csv

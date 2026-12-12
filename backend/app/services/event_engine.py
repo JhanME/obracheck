@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -307,7 +307,7 @@ def evaluate_deadlines_for_work(
         )
         if ev:
             events.append(ev)
-    elif days_left < 0:
+    elif -settings.a05_max_days_overdue <= days_left < 0:
         ev = _create_event(
             db,
             work,
@@ -326,18 +326,26 @@ def evaluate_deadlines_for_work(
 
 
 def run_deadline_check_all(db: Session) -> int:
+    """Job diario A04/A05. Solo revisa obras cuyo plazo vigente cae en la ventana evaluable."""
+    settings = get_settings()
     today = lima_today()
-    works = db.query(Work).all()
+    window_start = today - timedelta(days=settings.a05_max_days_overdue)
+    window_end = today + timedelta(days=settings.days_near_deadline)
+    works = (
+        db.query(Work)
+        .filter(
+            Work.current_snapshot_id.isnot(None),
+            Work.current_end_date.isnot(None),
+            Work.current_end_date >= window_start,
+            Work.current_end_date <= window_end,
+            Work.current_status != WorkStatus.CULMINADA.value,
+        )
+        .all()
+    )
     count = 0
     for w in works:
-        latest = (
-            db.query(Snapshot)
-            .filter(Snapshot.work_id == w.id)
-            .order_by(Snapshot.observed_at.desc())
-            .first()
-        )
+        latest = db.get(Snapshot, w.current_snapshot_id)
         if latest:
-            evs = evaluate_deadlines_for_work(db, w, latest, today)
-            count += len(evs)
+            count += len(evaluate_deadlines_for_work(db, w, latest, today))
     db.commit()
     return count

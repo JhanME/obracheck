@@ -1,0 +1,305 @@
+archivo,variable,definicion,tipo,unidad,fuente
+catalogo_estados,fuente,Plataforma o documento de procedencia,texto,,CGR obras | GeoInvierte | INFOBRAS
+catalogo_estados,estado_original,Etiqueta de origen o pertenencia al anexo de paralizadas,texto,,CGR obras | GeoInvierte | INFOBRAS
+catalogo_estados,estado_normalizado,Estado normalizado en catalogo estados,texto,,CGR obras | INFOBRAS
+catalogo_estados,nivel,Nivel en catalogo estados,texto,,CGR obras | GeoInvierte | INFOBRAS
+catalogo_estados,observado,Observado en catalogo estados,texto,,CGR obras | GeoInvierte | INFOBRAS
+coincidencias_fuentes,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,CGR obras | GeoInvierte | SEACE
+coincidencias_fuentes,id_registro,Clave del registro fuente. Se repite por variable y por obra vinculada,texto,,CGR obras | GeoInvierte | SEACE
+coincidencias_fuentes,fuente,Plataforma o documento de procedencia,texto,,CGR obras | GeoInvierte | SEACE
+coincidencias_fuentes,similitud_nombre,70 % ratio y 30 % token_sort_ratio de RapidFuzz,texto,,CGR obras | GeoInvierte | SEACE
+coincidencias_fuentes,criterios,Criterios en coincidencias fuentes,texto,,CGR obras | GeoInvierte | SEACE
+coincidencias_fuentes,validacion,Validacion en coincidencias fuentes,texto,,CGR obras | GeoInvierte | SEACE
+contratos,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,INFOBRAS ficha | SEACE
+contratos,id_registro,Clave del registro fuente. Se repite por variable y por obra vinculada,texto,,INFOBRAS ficha | SEACE
+contratos,fuente,Plataforma o documento de procedencia,texto,,INFOBRAS ficha | SEACE
+contratos,numero_contrato,Numero contrato en contratos,texto,,INFOBRAS ficha | SEACE
+contratos,contratista,Contratista en contratos,texto,,INFOBRAS ficha | SEACE
+contratos,fecha_suscripcion,Fecha suscripcion en contratos,ISO 8601,,INFOBRAS ficha | SEACE
+contratos,codigo_contrato,Codigo contrato en contratos,texto,,SEACE
+contratos,item,Item en contratos,texto,,SEACE
+contratos,ruc_pago,Ruc pago en contratos,texto,,SEACE
+contratos,monto_contratado_total,Monto contratado total en contratos,decimal,PEN,SEACE
+contratos,monto_adicional,Monto adicional en contratos,decimal,PEN,SEACE
+contratos,fecha_fin_actualizada,Fecha fin actualizada en contratos,ISO 8601,,SEACE
+contratos,url_contrato,Url contrato en contratos,texto,,SEACE
+contratos,fecha_publicacion,Fecha oficial de publicación del registro o anexo especificado,ISO 8601,,Registro identificado en la fila
+contratos,fecha_actualizacion,"Modificación oficial del dato, sin deducir de su descarga",ISO 8601,,Registro identificado en la fila
+contratos,fecha_corte,Periodo cubierto por el informe sin completar día o mes ausente,ISO 8601,,Registro identificado en la fila
+contratos,fecha_acontecimiento,"Fecha o periodo del hecho, medición o ejercicio informado",ISO 8601,,Registro identificado en la fila
+contratos,fecha_extraccion,"Captura del archivo de origen por el sistema, hora de Lima",ISO 8601,,Registro identificado en la fila
+contratos,fecha_verificacion,Última comprobación local del registro y su procedencia en el procesamiento temporal,ISO 8601,,Registro identificado en la fila
+contratos,url_fuente,URL de la consulta o archivo original,texto,,Registro identificado en la fila
+contratos,precision_fecha,Granularidad de las fechas oficiales disponibles. Las horas técnicas tienen desplazamiento UTC,texto,,Registro identificado en la fila
+contratos,monto_reduccion,Monto reduccion según contratos,decimal,PEN,Registro identificado en la fila
+contratos,monto_prorroga,Monto prorroga según contratos,decimal,PEN,Registro identificado en la fila
+contratos,monto_complementario,Monto complementario según contratos,decimal,PEN,Registro identificado en la fila
+contratos,fecha_inicio_vigencia,Fecha inicio vigencia según contratos,ISO 8601,,Registro identificado en la fila
+contratos,fecha_fin_inicial,Fecha fin inicial según contratos,ISO 8601,,Registro identificado en la fila
+contratos,registro_contratista,Referencia INFOBRAS del nombre del ejecutor vinculado al RUC de pago,texto,,Registro identificado en la fila
+discrepancias_oficiales,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,Ver procedencia o registro asociado
+discrepancias_oficiales,variable,Nombre del atributo observado,texto,,Ver procedencia o registro asociado
+discrepancias_oficiales,valor_a,Valor a en discrepancias oficiales,texto,,Ver procedencia o registro asociado
+discrepancias_oficiales,valor_b,Valor b en discrepancias oficiales,texto,,Ver procedencia o registro asociado
+discrepancias_oficiales,registro_a,Registro a en discrepancias oficiales,texto,,Ver procedencia o registro asociado
+discrepancias_oficiales,registro_b,Registro b en discrepancias oficiales,texto,,Ver procedencia o registro asociado
+discrepancias_oficiales,fecha_a,Fecha a en discrepancias oficiales,ISO 8601,,Ver procedencia o registro asociado
+discrepancias_oficiales,fecha_b,Fecha b en discrepancias oficiales,ISO 8601,,Ver procedencia o registro asociado
+discrepancias_oficiales,fuente_a,Fuente a según discrepancias oficiales,texto,,Registro identificado en la fila
+discrepancias_oficiales,url_a,Url a según discrepancias oficiales,texto,,Registro identificado en la fila
+discrepancias_oficiales,extraccion_a,Extraccion a según discrepancias oficiales,ISO 8601,,Registro identificado en la fila
+discrepancias_oficiales,fuente_b,Fuente b según discrepancias oficiales,texto,,Registro identificado en la fila
+discrepancias_oficiales,url_b,Url b según discrepancias oficiales,texto,,Registro identificado en la fila
+discrepancias_oficiales,extraccion_b,Extraccion b según discrepancias oficiales,ISO 8601,,Registro identificado en la fila
+discrepancias_oficiales,clasificacion,Comparabilidad temporal de la diferencia. Requiere evaluación de contenido,texto,,Registro identificado en la fila
+discrepancias_oficiales,contradiccion_confirmada,Contradiccion confirmada según discrepancias oficiales,texto,,Registro identificado en la fila
+distritos,distrito,Distrito en distritos,texto,,Ver procedencia o registro asociado
+distritos,ubigeo,"Código distrital INEI, separador | si hay varios",texto,,Ver procedencia o registro asociado
+distritos,obras,Obras en distritos,texto,,Ver procedencia o registro asociado
+distritos,solo_este_distrito,Solo este distrito en distritos,texto,,Ver procedencia o registro asociado
+fuentes,fuente,Plataforma o documento de procedencia,texto,,CGR | Contraloría | GeoInvierte | INFOBRAS | OECE | SEACE | SPIC | SSI
+fuentes,url,Url en fuentes,texto,,CGR | Contraloría | GeoInvierte | INFOBRAS | OECE | SEACE | SPIC | SSI
+fuentes,metodo,Metodo en fuentes,texto,,CGR | Contraloría | GeoInvierte | INFOBRAS | OECE | SEACE | SPIC | SSI
+fuentes,estado_acceso,Estado acceso en fuentes,texto,,CGR | Contraloría | GeoInvierte | INFOBRAS | OECE | SEACE | SPIC | SSI
+fuentes,fecha_consulta,Fecha consulta en fuentes,ISO 8601,,CGR | Contraloría | GeoInvierte | INFOBRAS | OECE | SEACE | SPIC | SSI
+fuentes,fecha_publicacion,Fecha oficial de publicación del registro o anexo especificado,ISO 8601,,Registro identificado en la fila
+fuentes,fecha_corte,Periodo cubierto por el informe sin completar día o mes ausente,ISO 8601,,Registro identificado en la fila
+historial_obras,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha
+historial_obras,id_registro,Clave del registro fuente. Se repite por variable y por obra vinculada,texto,,CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha
+historial_obras,fuente,Plataforma o documento de procedencia,texto,,CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha
+historial_obras,corte,Periodo del anexo CGR. Vacío si solo se conoce la consulta,ISO 8601,,CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha
+historial_obras,estado_original,Etiqueta de origen o pertenencia al anexo de paralizadas,texto,,CGR obras | INFOBRAS
+historial_obras,monto_obra,"Monto de obra informado en el listado, sin atribución contractual",decimal,PEN,INFOBRAS
+historial_obras,avance_fisico,"Porcentaje reportado, sin inferir por gasto",decimal,%,CGR obras | INFOBRAS ficha
+historial_obras,costo_expediente,Costo de obra según expediente técnico en anexo 2,decimal,PEN,CGR obras
+historial_obras,costo_inversion,Costo inversion en historial obras,decimal,PEN,CGR obras | GeoInvierte
+historial_obras,saldo_inversion,Saldo inversion en historial obras,decimal,PEN,CGR obras
+historial_obras,pim_inversion,PIM del ejercicio de la columna del anexo CGR,decimal,PEN,CGR obras
+historial_obras,motivo_paralizacion,Motivo paralizacion en historial obras,texto,,CGR obras
+historial_obras,devengado_acumulado_inversion,Devengado acumulado inversion en historial obras,decimal,PEN,GeoInvierte
+historial_obras,avance_financiero_inversion,"100 por devengado acumulado dividido entre costo de inversión GeoInvierte, solo si está entre 0 y 100",decimal,%,GeoInvierte
+historial_obras,fecha_publicacion,Fecha oficial de publicación del registro o anexo especificado,ISO 8601,,Registro identificado en la fila
+historial_obras,fecha_actualizacion,"Modificación oficial del dato, sin deducir de su descarga",ISO 8601,,Registro identificado en la fila
+historial_obras,fecha_corte,Periodo cubierto por el informe sin completar día o mes ausente,ISO 8601,,Registro identificado en la fila
+historial_obras,fecha_acontecimiento,"Fecha o periodo del hecho, medición o ejercicio informado",ISO 8601,,Registro identificado en la fila
+historial_obras,fecha_extraccion,"Captura del archivo de origen por el sistema, hora de Lima",ISO 8601,,Registro identificado en la fila
+historial_obras,fecha_verificacion,Última comprobación local del registro y su procedencia en el procesamiento temporal,ISO 8601,,Registro identificado en la fila
+historial_obras,url_fuente,URL de la consulta o archivo original,texto,,Registro identificado en la fila
+historial_obras,precision_fecha,Granularidad de las fechas oficiales disponibles. Las horas técnicas tienen desplazamiento UTC,texto,,Registro identificado en la fila
+historial_obras,ejercicio,Ejercicio según historial obras,ISO 8601,,Registro identificado en la fila
+historial_obras,pia_inversion,Pia inversion según historial obras,decimal,PEN,Registro identificado en la fila
+historial_obras,devengado_anual_inversion,Devengado anual inversion según historial obras,decimal,PEN,Registro identificado en la fila
+informes_contraloria,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,Ver procedencia o registro asociado
+informes_contraloria,id_registro,Clave del registro fuente. Se repite por variable y por obra vinculada,texto,,Ver procedencia o registro asociado
+informes_contraloria,numero_informe,Numero informe en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,tipo_control,Tipo control en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,tipo_accion,Tipo accion en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,titulo,Titulo en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,anio_emision,Anio emision en informes contraloria,ISO 8601,,Ver procedencia o registro asociado
+informes_contraloria,entidad_auditada,Entidad auditada en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,url_informe,Url informe en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,url_resumen,Url resumen en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,fecha_informe,Fecha informe en informes contraloria,ISO 8601,,Ver procedencia o registro asociado
+informes_contraloria,id_pdf,Clave de la página en registros oficiales,texto,,Ver procedencia o registro asociado
+informes_contraloria,pagina,"Página de la ficha resumen SPIC, numerada desde 1",texto,,Ver procedencia o registro asociado
+informes_contraloria,texto_pagina,Texto pagina en informes contraloria,texto,,Ver procedencia o registro asociado
+informes_contraloria,extracto_situaciones,"Texto a partir del encabezado de situaciones adversas, puede contener otros apartados",texto,,Ver procedencia o registro asociado
+informes_contraloria,riesgos,Riesgos en informes contraloria,texto,,Sin dato
+informes_contraloria,irregularidades_documentadas,Irregularidades documentadas en informes contraloria,texto,,Sin dato
+informes_contraloria,presuntas_irregularidades,Presuntas irregularidades en informes contraloria,texto,,Sin dato
+informes_contraloria,medidas_correctivas,Medidas correctivas en informes contraloria,texto,,Sin dato
+informes_contraloria,periodo_evaluado,Periodo evaluado en informes contraloria,texto,,Sin dato
+informes_contraloria,recomendaciones,Recomendaciones en informes contraloria,texto,,Sin dato
+informes_contraloria,observaciones,Contexto y limitaciones de interpretación,texto,,Sin dato
+informes_contraloria,fecha_publicacion,Fecha oficial de publicación del registro o anexo especificado,ISO 8601,,Registro identificado en la fila
+informes_contraloria,fecha_actualizacion,"Modificación oficial del dato, sin deducir de su descarga",ISO 8601,,Registro identificado en la fila
+informes_contraloria,fecha_corte,Periodo cubierto por el informe sin completar día o mes ausente,ISO 8601,,Registro identificado en la fila
+informes_contraloria,fecha_acontecimiento,"Fecha o periodo del hecho, medición o ejercicio informado",ISO 8601,,Registro identificado en la fila
+informes_contraloria,fecha_extraccion,"Captura del archivo de origen por el sistema, hora de Lima",ISO 8601,,Registro identificado en la fila
+informes_contraloria,fecha_verificacion,Última comprobación local del registro y su procedencia en el procesamiento temporal,ISO 8601,,Registro identificado en la fila
+informes_contraloria,url_fuente,URL de la consulta o archivo original,texto,,Registro identificado en la fila
+informes_contraloria,precision_fecha,Granularidad de las fechas oficiales disponibles. Las horas técnicas tienen desplazamiento UTC,texto,,Registro identificado en la fila
+obras_publicas_lima,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,codigo_infobras,Codigo infobras en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,nombre,Nombre en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,departamento,Departamento en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,provincia,Provincia en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,distrito,Distrito en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,ubigeo,"Código distrital INEI, separador | si hay varios",texto,,Ver procedencia o registro asociado
+obras_publicas_lima,cui,Código único de inversión de siete dígitos,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,fuente_base,Fuente base en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,registro_base,Clave del registro que identifica la obra,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,procedencia,"Mapa JSON de campo a id_registro, incluye derivados",JSON,,Ver procedencia o registro asociado
+obras_publicas_lima,estado_original,Etiqueta de origen o pertenencia al anexo de paralizadas,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,estado_normalizado,Estado normalizado en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,snip,Snip en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,tipo_obra,Tipo obra en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,subtipo,Subtipo en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,entidad_responsable,Entidad responsable en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,modalidad,Modalidad en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,ejecutor,Ejecutor en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,contratista,Contratista en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,ruc_ejecutor,Ruc ejecutor en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,supervisor,Supervisor en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,fecha_inicio,Fecha inicio en obras publicas lima,ISO 8601,,Ver procedencia o registro asociado
+obras_publicas_lima,fecha_fin_reportada,"Fin del listado, sin asumir cierre real",ISO 8601,,Ver procedencia o registro asociado
+obras_publicas_lima,plazo_obra,Plazo del listado sin confirmar unidad contractual,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,monto_obra,"Monto de obra informado en el listado, sin atribución contractual",decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,actualizacion,Calificación de vigencia de INFOBRAS. No equivale a fecha de modificación,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,url_ficha,Url ficha en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,consulta_utc,Consulta utc en obras publicas lima,ISO 8601,,Ver procedencia o registro asociado
+obras_publicas_lima,latitud_inversion,"Latitud del punto de inversión, no certifica ubicación física de obra",decimal,grados WGS84,Ver procedencia o registro asociado
+obras_publicas_lima,longitud_inversion,"Longitud del punto de inversión, no certifica ubicación física de obra",decimal,grados WGS84,Ver procedencia o registro asociado
+obras_publicas_lima,estado_inversion,Estado inversion en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,funcion,Funcion en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,costo_inversion_geo,Costo inversion geo en obras publicas lima,decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,devengado_acumulado_inversion,Devengado acumulado inversion en obras publicas lima,decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,pim_anual_geo,"Presupuesto institucional modificado de la inversión en GeoInvierte, ejercicio no declarado",decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,devengado_anual_inversion,Devengado anual inversion en obras publicas lima,decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,avance_financiero_inversion,"100 por devengado acumulado dividido entre costo de inversión GeoInvierte, solo si está entre 0 y 100",decimal,%,Ver procedencia o registro asociado
+obras_publicas_lima,latitud,Latitud en obras publicas lima,decimal,grados WGS84,Sin dato
+obras_publicas_lima,longitud,Longitud en obras publicas lima,decimal,grados WGS84,Sin dato
+obras_publicas_lima,presupuesto_inicial,Presupuesto inicial en obras publicas lima,decimal,PEN,Sin dato
+obras_publicas_lima,presupuesto_actualizado,Presupuesto actualizado en obras publicas lima,decimal,PEN,Sin dato
+obras_publicas_lima,pia,Pia en obras publicas lima,decimal,PEN,Sin dato
+obras_publicas_lima,avance_financiero,Avance financiero en obras publicas lima,decimal,%,Sin dato
+obras_publicas_lima,avance_fisico_programado,Avance fisico programado en obras publicas lima,decimal,%,Sin dato
+obras_publicas_lima,fecha_medicion,"Mes del último avance reportado, sin día imputado",ISO 8601,,Sin dato
+obras_publicas_lima,fecha_culminacion_real,Fecha culminacion real en obras publicas lima,ISO 8601,,Sin dato
+obras_publicas_lima,fecha_suspension,Fecha suspension en obras publicas lima,ISO 8601,,Sin dato
+obras_publicas_lima,fecha_reactivacion,Fecha reactivacion en obras publicas lima,ISO 8601,,Sin dato
+obras_publicas_lima,trabajos_ejecutados,Trabajos ejecutados en obras publicas lima,texto,,Sin dato
+obras_publicas_lima,actividades_pendientes,Actividades pendientes en obras publicas lima,texto,,Sin dato
+obras_publicas_lima,monto_contractual_inicial,Monto contractual inicial en obras publicas lima,decimal,PEN,Sin dato
+obras_publicas_lima,monto_contractual_actualizado,Monto contractual actualizado en obras publicas lima,decimal,PEN,Sin dato
+obras_publicas_lima,avance_fisico,"Porcentaje reportado, sin inferir por gasto",decimal,%,Ver procedencia o registro asociado
+obras_publicas_lima,costo_expediente,Costo de obra según expediente técnico en anexo 2,decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,costo_inversion,Costo inversion en obras publicas lima,decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,saldo_inversion,Saldo inversion en obras publicas lima,decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,pim_inversion,PIM del ejercicio de la columna del anexo CGR,decimal,PEN,Ver procedencia o registro asociado
+obras_publicas_lima,motivo_paralizacion,Motivo paralizacion en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,sector,Sector en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,corte_cgr,Corte cgr en obras publicas lima,ISO 8601,,Ver procedencia o registro asociado
+obras_publicas_lima,descripcion_inversion,Descripcion inversion en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,direccion,Direccion en obras publicas lima,texto,,Ver procedencia o registro asociado
+obras_publicas_lima,ejercicio_ssi,Último ejercicio presente en el SSI para la inversión,texto,,Registro identificado en la fila
+obras_publicas_lima,pia_inversion_ssi,PIA de la inversión según serie anual SSI,decimal,PEN,Registro identificado en la fila
+obras_publicas_lima,pim_inversion_ssi,PIM de la inversión según serie anual SSI,decimal,PEN,Registro identificado en la fila
+obras_publicas_lima,devengado_anual_ssi,Devengado del ejercicio para la inversión en el SSI,decimal,PEN,Registro identificado en la fila
+obras_publicas_lima,avance_fisico_cgr,"Último porcentaje del anexo CGR vinculado. Histórico, sin resolver diferencias con la ficha",decimal,%,Registro identificado en la fila
+obras_publicas_lima,periodo_avance_cgr,Último mes reportado del avance del anexo de Contraloría,texto,,Registro identificado en la fila
+registros_oficiales,id_registro,Clave del registro fuente. Se repite por variable y por obra vinculada,texto,,CGR control | CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha | SEACE | SPIC
+registros_oficiales,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,CGR control | CGR obras | INFOBRAS | INFOBRAS ficha | SEACE | SPIC
+registros_oficiales,fuente,Plataforma o documento de procedencia,texto,,CGR control | CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha | SEACE | SPIC
+registros_oficiales,url,Url en registros oficiales,texto,,CGR control | CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha | SEACE | SPIC
+registros_oficiales,corte,Periodo del anexo CGR. Vacío si solo se conoce la consulta,ISO 8601,,CGR control | CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha | SEACE
+registros_oficiales,extraido_utc,Extraido utc en registros oficiales,ISO 8601,,CGR control | CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha | SEACE | SPIC
+registros_oficiales,original_json,"Contenido de origen por fila o página, sin documentos personales de supervisores y residentes del listado",JSON,,CGR control | CGR obras | GeoInvierte | INFOBRAS | INFOBRAS ficha | SEACE | SPIC
+registros_oficiales,fecha_publicacion,Fecha oficial de publicación del registro o anexo especificado,ISO 8601,,Registro identificado en la fila
+registros_oficiales,fecha_actualizacion,"Modificación oficial del dato, sin deducir de su descarga",ISO 8601,,Registro identificado en la fila
+registros_oficiales,fecha_corte,Periodo cubierto por el informe sin completar día o mes ausente,ISO 8601,,Registro identificado en la fila
+registros_oficiales,fecha_extraccion,"Captura del archivo de origen por el sistema, hora de Lima",ISO 8601,,Registro identificado en la fila
+registros_oficiales,fecha_verificacion,Última comprobación local del registro y su procedencia en el procesamiento temporal,ISO 8601,,Registro identificado en la fila
+trazabilidad_datos_oficiales,id_registro,Clave del registro fuente. Se repite por variable y por obra vinculada,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,variable,Nombre del atributo observado,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,valor_original,Valor de origen o insumos originales de una derivación,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,valor_normalizado,Valor procesado en la unidad declarada,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,unidad_medida,Unidad del valor normalizado,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,fuente,Plataforma o documento de procedencia,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,url_fuente,URL de la consulta o archivo original,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,fecha_publicacion,Fecha oficial de publicación del registro o anexo especificado,ISO 8601,,Registro identificado en la fila
+trazabilidad_datos_oficiales,fecha_actualizacion,"Modificación oficial del dato, sin deducir de su descarga",ISO 8601,,Registro identificado en la fila
+trazabilidad_datos_oficiales,fecha_corte,Periodo cubierto por el informe sin completar día o mes ausente,ISO 8601,,Registro identificado en la fila
+trazabilidad_datos_oficiales,fecha_acontecimiento,"Fecha o periodo del hecho, medición o ejercicio informado",ISO 8601,,Registro identificado en la fila
+trazabilidad_datos_oficiales,fecha_extraccion,"Captura del archivo de origen por el sistema, hora de Lima",ISO 8601,,Registro identificado en la fila
+trazabilidad_datos_oficiales,fecha_verificacion,Última comprobación local del registro y su procedencia en el procesamiento temporal,ISO 8601,,Registro identificado en la fila
+trazabilidad_datos_oficiales,precision_fecha,Granularidad de las fechas oficiales disponibles. Las horas técnicas tienen desplazamiento UTC,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales,observaciones,Contexto y limitaciones de interpretación,texto,,Registro identificado en la fila
+ultimos_datos_fechados,id_obra_interno,UUID estable de la obra. Nulo si no existe asociación validada,texto,,Registro identificado en la fila
+ultimos_datos_fechados,variable,Nombre del atributo observado,texto,,Registro identificado en la fila
+ultimos_datos_fechados,ambito,"Contrato e ítem, informe o página según corresponda",texto,,Registro identificado en la fila
+ultimos_datos_fechados,base_temporal,"Acontecimiento o corte, sin ordenar por extracción",texto,,Registro identificado en la fila
+ultimos_datos_fechados,precision_fecha,Granularidad de las fechas oficiales disponibles. Las horas técnicas tienen desplazamiento UTC,texto,,Registro identificado en la fila
+ultimos_datos_fechados,fecha_referencia,"Máxima fecha comparable dentro del ámbito, base y precisión indicados",ISO 8601,,Registro identificado en la fila
+ultimos_datos_fechados,id_registro,Clave del registro fuente. Se repite por variable y por obra vinculada,texto,,Registro identificado en la fila
+ultimos_datos_fechados,valor_normalizado,Valor procesado en la unidad declarada,texto,,Registro identificado en la fila
+ultimos_datos_fechados,empate,Más de un registro en la misma fecha máxima,texto,,Registro identificado en la fila
+ultimos_datos_fechados,valores_distintos,Número de valores distintos en la fecha máxima,texto,,Registro identificado en la fila
+trazabilidad_datos_oficiales.variable,actualizacion,Calificación de vigencia de INFOBRAS. No equivale a fecha de modificación,texto,,INFOBRAS
+trazabilidad_datos_oficiales.variable,anio_inicio,Anio inicio según trazabilidad datos oficiales.variable,texto,,CGR obras
+trazabilidad_datos_oficiales.variable,avance_financiero_inversion,Avance financiero inversion según trazabilidad datos oficiales.variable,decimal,%,GeoInvierte
+trazabilidad_datos_oficiales.variable,avance_fisico,Avance fisico según trazabilidad datos oficiales.variable,decimal,%,CGR obras | INFOBRAS ficha
+trazabilidad_datos_oficiales.variable,codigo_contrato,Codigo contrato según trazabilidad datos oficiales.variable,texto,,SEACE
+trazabilidad_datos_oficiales.variable,codigo_infobras,Codigo infobras según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,contratista,Contratista según trazabilidad datos oficiales.variable,texto,,INFOBRAS | INFOBRAS ficha
+trazabilidad_datos_oficiales.variable,contrato,Contrato según trazabilidad datos oficiales.variable,texto,,INFOBRAS ficha
+trazabilidad_datos_oficiales.variable,costo_expediente,Costo expediente según trazabilidad datos oficiales.variable,decimal,PEN,CGR obras
+trazabilidad_datos_oficiales.variable,costo_inversion,Costo inversion según trazabilidad datos oficiales.variable,decimal,PEN,CGR obras
+trazabilidad_datos_oficiales.variable,costo_inversion_geo,Costo inversion geo según trazabilidad datos oficiales.variable,decimal,PEN,GeoInvierte
+trazabilidad_datos_oficiales.variable,cui,Cui según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,cui_inversion,Cui inversion según trazabilidad datos oficiales.variable,texto,,GeoInvierte
+trazabilidad_datos_oficiales.variable,departamento,Departamento según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,descripcion_inversion,Descripcion inversion según trazabilidad datos oficiales.variable,texto,,CGR obras
+trazabilidad_datos_oficiales.variable,devengado_acumulado_inversion,Devengado acumulado inversion según trazabilidad datos oficiales.variable,decimal,PEN,GeoInvierte
+trazabilidad_datos_oficiales.variable,devengado_anual_inversion,Devengado anual inversion según trazabilidad datos oficiales.variable,decimal,PEN,GeoInvierte
+trazabilidad_datos_oficiales.variable,devengado_anual_ssi,Devengado del ejercicio para la inversión en el SSI,decimal,PEN,SSI
+trazabilidad_datos_oficiales.variable,direccion,Direccion según trazabilidad datos oficiales.variable,texto,,INFOBRAS ficha
+trazabilidad_datos_oficiales.variable,distrito,Distrito según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,ejecutor,Ejecutor según trazabilidad datos oficiales.variable,texto,,INFOBRAS
+trazabilidad_datos_oficiales.variable,ejercicio_ssi,Último ejercicio presente en el SSI para la inversión,texto,,SSI
+trazabilidad_datos_oficiales.variable,entidad_responsable,Entidad responsable según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,estado_inversion,Estado inversion según trazabilidad datos oficiales.variable,texto,,GeoInvierte
+trazabilidad_datos_oficiales.variable,estado_normalizado,Estado normalizado según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,estado_original,Estado original según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,extracto_situaciones,Extracto situaciones según trazabilidad datos oficiales.variable,texto,,SPIC
+trazabilidad_datos_oficiales.variable,fecha_contrato,Fecha contrato según trazabilidad datos oficiales.variable,ISO 8601,,INFOBRAS ficha
+trazabilidad_datos_oficiales.variable,fecha_fin_actualizada,Fecha fin actualizada según trazabilidad datos oficiales.variable,ISO 8601,,SEACE
+trazabilidad_datos_oficiales.variable,fecha_fin_inicial,Fecha fin inicial según trazabilidad datos oficiales.variable,ISO 8601,,SEACE
+trazabilidad_datos_oficiales.variable,fecha_fin_reportada,Fecha fin reportada según trazabilidad datos oficiales.variable,ISO 8601,,INFOBRAS
+trazabilidad_datos_oficiales.variable,fecha_inicio,Fecha inicio según trazabilidad datos oficiales.variable,ISO 8601,,INFOBRAS
+trazabilidad_datos_oficiales.variable,fecha_inicio_vigencia,Fecha inicio vigencia según trazabilidad datos oficiales.variable,ISO 8601,,SEACE
+trazabilidad_datos_oficiales.variable,fecha_medicion,"Mes del último avance reportado, sin día imputado",ISO 8601,,CGR obras
+trazabilidad_datos_oficiales.variable,fecha_suscripcion,Fecha suscripcion según trazabilidad datos oficiales.variable,ISO 8601,,SEACE
+trazabilidad_datos_oficiales.variable,funcion,Funcion según trazabilidad datos oficiales.variable,texto,,GeoInvierte
+trazabilidad_datos_oficiales.variable,informe_situacional,Informe situacional según trazabilidad datos oficiales.variable,texto,,CGR obras
+trazabilidad_datos_oficiales.variable,item,Item según trazabilidad datos oficiales.variable,texto,,SEACE
+trazabilidad_datos_oficiales.variable,latitud_inversion,Latitud inversion según trazabilidad datos oficiales.variable,decimal,grados WGS84,GeoInvierte
+trazabilidad_datos_oficiales.variable,longitud_inversion,Longitud inversion según trazabilidad datos oficiales.variable,decimal,grados WGS84,GeoInvierte
+trazabilidad_datos_oficiales.variable,modalidad,Modalidad según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,monto_adicional,Monto adicional según trazabilidad datos oficiales.variable,decimal,PEN,SEACE
+trazabilidad_datos_oficiales.variable,monto_complementario,Monto complementario según trazabilidad datos oficiales.variable,decimal,PEN,SEACE
+trazabilidad_datos_oficiales.variable,monto_contratado_total,Monto contratado total según trazabilidad datos oficiales.variable,decimal,PEN,SEACE
+trazabilidad_datos_oficiales.variable,monto_obra,Monto obra según trazabilidad datos oficiales.variable,decimal,PEN,INFOBRAS
+trazabilidad_datos_oficiales.variable,monto_prorroga,Monto prorroga según trazabilidad datos oficiales.variable,decimal,PEN,SEACE
+trazabilidad_datos_oficiales.variable,monto_reduccion,Monto reduccion según trazabilidad datos oficiales.variable,decimal,PEN,SEACE
+trazabilidad_datos_oficiales.variable,motivo_paralizacion,Motivo paralizacion según trazabilidad datos oficiales.variable,texto,,CGR obras
+trazabilidad_datos_oficiales.variable,nombre,Nombre según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS | INFOBRAS ficha
+trazabilidad_datos_oficiales.variable,nombre_inversion,Nombre inversion según trazabilidad datos oficiales.variable,texto,,GeoInvierte
+trazabilidad_datos_oficiales.variable,numero_contrato,Numero contrato según trazabilidad datos oficiales.variable,texto,,SEACE
+trazabilidad_datos_oficiales.variable,numero_informe,Numero informe según trazabilidad datos oficiales.variable,texto,,CGR control
+trazabilidad_datos_oficiales.variable,pia_inversion_ssi,PIA de la inversión según serie anual SSI,decimal,PEN,SSI
+trazabilidad_datos_oficiales.variable,pim_anual_geo,Pim anual geo según trazabilidad datos oficiales.variable,decimal,PEN,GeoInvierte
+trazabilidad_datos_oficiales.variable,pim_inversion,Pim inversion según trazabilidad datos oficiales.variable,decimal,PEN,CGR obras
+trazabilidad_datos_oficiales.variable,pim_inversion_ssi,PIM de la inversión según serie anual SSI,decimal,PEN,SSI
+trazabilidad_datos_oficiales.variable,plazo_obra,Plazo obra según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,provincia,Provincia según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,registro_inventario,Registro inventario según trazabilidad datos oficiales.variable,texto,,CGR obras
+trazabilidad_datos_oficiales.variable,ruc_ejecutor,Ruc ejecutor según trazabilidad datos oficiales.variable,texto,,INFOBRAS
+trazabilidad_datos_oficiales.variable,ruc_pago,Ruc pago según trazabilidad datos oficiales.variable,texto,,SEACE
+trazabilidad_datos_oficiales.variable,saldo_inversion,Saldo inversion según trazabilidad datos oficiales.variable,decimal,PEN,CGR obras
+trazabilidad_datos_oficiales.variable,sector,Sector según trazabilidad datos oficiales.variable,texto,,CGR obras
+trazabilidad_datos_oficiales.variable,situacion_inversion,Situacion inversion según trazabilidad datos oficiales.variable,texto,,GeoInvierte
+trazabilidad_datos_oficiales.variable,snip,Snip según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,subtipo,Subtipo según trazabilidad datos oficiales.variable,texto,,INFOBRAS
+trazabilidad_datos_oficiales.variable,supervisor,Supervisor según trazabilidad datos oficiales.variable,texto,,INFOBRAS
+trazabilidad_datos_oficiales.variable,texto_pagina,Texto pagina según trazabilidad datos oficiales.variable,texto,,SPIC
+trazabilidad_datos_oficiales.variable,tipo_accion,Tipo accion según trazabilidad datos oficiales.variable,texto,,CGR control
+trazabilidad_datos_oficiales.variable,tipo_control,Tipo control según trazabilidad datos oficiales.variable,texto,,CGR control
+trazabilidad_datos_oficiales.variable,tipo_obra,Tipo obra según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,titulo,Titulo según trazabilidad datos oficiales.variable,texto,,CGR control
+trazabilidad_datos_oficiales.variable,ubigeo,Ubigeo según trazabilidad datos oficiales.variable,texto,,CGR obras | INFOBRAS
+trazabilidad_datos_oficiales.variable,ubigeo_inversion,Ubigeo inversion según trazabilidad datos oficiales.variable,texto,,GeoInvierte
+trazabilidad_datos_oficiales.variable,url_contrato,Url contrato según trazabilidad datos oficiales.variable,texto,,SEACE
+trazabilidad_datos_oficiales.variable,url_informe,Url informe según trazabilidad datos oficiales.variable,texto,,CGR control
+trazabilidad_datos_oficiales.variable,url_resumen,Url resumen según trazabilidad datos oficiales.variable,texto,,CGR control

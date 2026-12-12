@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import ApiException, get_current_user
-from app.models import Snapshot, Subscription, User, Work, utcnow
+from app.models import Subscription, User, Work, utcnow
 from app.routers.works import work_summary_dict
 from app.schemas import SubscriptionUpdate
 from app.utils import to_utc_iso
@@ -101,13 +101,4 @@ def list_followed_works(user: User = Depends(get_current_user), db: Session = De
     if not ids:
         return {"items": []}
     works = db.query(Work).filter(Work.id.in_(ids)).all()
-    items = []
-    for w in works:
-        snap = (
-            db.query(Snapshot)
-            .filter(Snapshot.work_id == w.id)
-            .order_by(Snapshot.observed_at.desc())
-            .first()
-        )
-        items.append(work_summary_dict(w, snap))
-    return {"items": items}
+    return {"items": [work_summary_dict(w) for w in works]}

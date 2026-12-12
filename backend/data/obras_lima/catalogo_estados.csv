@@ -1,0 +1,13 @@
+fuente,estado_original,estado_normalizado,nivel,observado
+INFOBRAS,Finalizado,Culminada,obra,True
+INFOBRAS,En Ejecución,En ejecución,obra,True
+INFOBRAS,Sin Ejecución,No iniciada,obra,True
+INFOBRAS,Paralizada,Paralizada,obra,True
+INFOBRAS,Suspendida,Suspendida,obra,False
+INFOBRAS,En Recepción,En recepción,obra,False
+INFOBRAS,En Liquidación,En liquidación,obra,False
+CGR obras,Paralizada,Paralizada,obra según inclusión en anexo 2,True
+GeoInvierte,ACTIVO,,inversión,True
+GeoInvierte,CERRADO,,inversión,True
+GeoInvierte,DESACTIVADO PERMANENTE,,inversión,True
+GeoInvierte,DESACTIVADO TEMPORAL,,inversión,True

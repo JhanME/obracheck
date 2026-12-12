@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.enums import GeoQuality, WorkStatus
 from app.models import Ingestion, Snapshot, Source, Work, utcnow
 from app.services.event_engine import evaluate_snapshot_transition
+from app.services.work_index import apply_snapshot_to_work, is_newer_or_equal, refresh_work_search_fields
 from app.utils import normalize_text, validate_geo
 
 NULL_TOKENS = {"", "-", "na", "n/a", "null", "none", "0000-00-00", "nan"}
@@ -54,18 +55,43 @@ def _parse_datetime(val: object) -> datetime:
     return utcnow()
 
 
+STATUS_EXACT = {
+    "en ejecucion": WorkStatus.EN_EJECUCION.value,
+    "ejecucion": WorkStatus.EN_EJECUCION.value,
+    "en proceso": WorkStatus.EN_EJECUCION.value,
+    "paralizada": WorkStatus.PARALIZADA.value,
+    "suspendida": WorkStatus.PARALIZADA.value,
+    "culminada": WorkStatus.CULMINADA.value,
+    "finalizado": WorkStatus.CULMINADA.value,
+    "finalizada": WorkStatus.CULMINADA.value,
+    "terminada": WorkStatus.CULMINADA.value,
+    "liquidada": WorkStatus.CULMINADA.value,
+    # INFOBRAS: recepción y liquidación ocurren con la obra físicamente terminada.
+    "en recepcion": WorkStatus.CULMINADA.value,
+    "en liquidacion": WorkStatus.CULMINADA.value,
+    "por iniciar": WorkStatus.POR_INICIAR.value,
+    "sin iniciar": WorkStatus.POR_INICIAR.value,
+    "no iniciada": WorkStatus.POR_INICIAR.value,
+    "sin ejecucion": WorkStatus.POR_INICIAR.value,
+    "convocada": WorkStatus.POR_INICIAR.value,
+}
+
+
 def map_status(raw: str | None) -> str:
     if not raw:
         return WorkStatus.DESCONOCIDO.value
     n = normalize_text(raw)
-    if any(k in n for k in ("ejecucion", "proceso", "curso")):
-        return WorkStatus.EN_EJECUCION.value
+    if n in STATUS_EXACT:
+        return STATUS_EXACT[n]
+    # Las negaciones van primero: "sin ejecución" contiene "ejecucion".
+    if any(k in n for k in ("por iniciar", "sin iniciar", "no iniciada", "sin ejecucion", "convocada", "programada")):
+        return WorkStatus.POR_INICIAR.value
     if any(k in n for k in ("paralizada", "suspendida", "detenida")):
         return WorkStatus.PARALIZADA.value
-    if any(k in n for k in ("culminada", "finalizada", "terminada", "liquidada", "concluida")):
+    if any(k in n for k in ("culminada", "finalizad", "terminada", "liquidad", "concluida", "recepcion")):
         return WorkStatus.CULMINADA.value
-    if any(k in n for k in ("por iniciar", "sin iniciar", "convocada", "programada")):
-        return WorkStatus.POR_INICIAR.value
+    if any(k in n for k in ("ejecucion", "proceso", "curso")):
+        return WorkStatus.EN_EJECUCION.value
     return WorkStatus.DESCONOCIDO.value
 
 
@@ -104,7 +130,13 @@ def ingest_csv_bytes(
         db.add(ingestion_obj)
         db.flush()
 
-    df = pd.read_csv(io.BytesIO(csv_bytes), dtype=str, keep_default_na=False)
+    df = pd.read_csv(io.BytesIO(csv_bytes), dtype=str, keep_default_na=False, encoding="utf-8-sig")
+
+    from app.services import ingestion_lima
+
+    lima_kind = ingestion_lima.detect_kind(df.columns)
+    if lima_kind:
+        return ingestion_lima.ingest_dataframe(db, df, lima_kind, ingestion_obj)
 
     rows_total = len(df)
     rows_valid = 0
@@ -164,6 +196,9 @@ def ingest_csv_bytes(
                 lon=lon,
                 geo_quality=geo_q,
             )
+            if lat is not None and lon is not None:
+                work.location_source = "work"
+            refresh_work_search_fields(work)
             db.add(work)
             db.flush()
             works_created += 1
@@ -175,6 +210,8 @@ def ingest_csv_bytes(
                 work.lat = lat
                 work.lon = lon
                 work.geo_quality = geo_q
+                work.location_source = "work"
+            refresh_work_search_fields(work)
 
         observed_at = _parse_datetime(row.get("fecha_corte"))
         src_id = _upsert_source(
@@ -235,6 +272,8 @@ def ingest_csv_bytes(
         )
         db.add(cur_snap)
         db.flush()
+        if is_newer_or_equal(cur_snap, prev_snap):
+            apply_snapshot_to_work(work, cur_snap)
         work.last_updated_at = observed_at
         snapshots_created += 1
 

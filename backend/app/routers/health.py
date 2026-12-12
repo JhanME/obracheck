@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.models import Ingestion
+from app.services.explain import PROMPT_VERSION, server_model_available
 from app.utils import to_utc_iso
 
 router = APIRouter(tags=["Salud"])
@@ -20,4 +21,7 @@ def health_check(db: Session = Depends(get_db)):
         "mode": settings.app_mode,
         "dataset_version": to_utc_iso(latest_ing.created_at) if latest_ing else None,
         "gemma_available": gemma_available,
+        # "server" = Gemma real en el servidor; "template" = la app debe preferir su Gemma local.
+        "explain_engine": "server" if server_model_available() else "template",
+        "explain_prompt_version": PROMPT_VERSION,
     }

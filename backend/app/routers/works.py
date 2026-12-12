@@ -1,13 +1,17 @@
 import base64
 import json
+import math
+from datetime import timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import ApiException, get_current_user, get_optional_user
-from app.enums import GeoQuality
+from app.enums import GeoQuality, WorkStatus
+from app.services.work_index import LOCATION_NOTES
 from app.models import Event, Evidence, Snapshot, Source, Subscription, User, Work
 from app.schemas import ChatRequest
 from app.utils import calc_time_elapsed_pct, haversine_km, normalize_text, to_utc_iso
@@ -15,10 +19,14 @@ from app.utils import calc_time_elapsed_pct, haversine_km, normalize_text, to_ut
 router = APIRouter(prefix="/works", tags=["Obras"])
 
 
-def _latest_snapshot(db: Session, work_id: str) -> Snapshot | None:
+def _latest_snapshot(db: Session, work: Work) -> Snapshot | None:
+    if work.current_snapshot_id:
+        snap = db.get(Snapshot, work.current_snapshot_id)
+        if snap:
+            return snap
     return (
         db.query(Snapshot)
-        .filter(Snapshot.work_id == work_id)
+        .filter(Snapshot.work_id == work.id)
         .order_by(Snapshot.observed_at.desc())
         .first()
     )
@@ -41,7 +49,7 @@ def _snapshot_to_dict(snap: Snapshot) -> dict:
     }
 
 
-def work_summary_dict(work: Work, snap: Snapshot | None, distance_km: float | None = None) -> dict:
+def work_summary_dict(work: Work, distance_km: float | None = None) -> dict:
     d = {
         "id": work.id,
         "cui": work.cui,
@@ -52,10 +60,11 @@ def work_summary_dict(work: Work, snap: Snapshot | None, distance_km: float | No
         "lat": work.lat,
         "lon": work.lon,
         "geo_quality": work.geo_quality,
-        "status": snap.status if snap else "desconocido",
-        "physical_planned": snap.physical_planned if snap else None,
-        "physical_actual": snap.physical_actual if snap else None,
-        "end_date": snap.end_date.isoformat() if (snap and snap.end_date) else None,
+        "location_source": work.location_source,
+        "status": work.current_status or WorkStatus.DESCONOCIDO.value,
+        "physical_planned": work.current_physical_planned,
+        "physical_actual": work.current_physical_actual,
+        "end_date": work.current_end_date.isoformat() if work.current_end_date else None,
         "last_updated_at": to_utc_iso(work.last_updated_at),
     }
     if distance_km is not None:
@@ -63,63 +72,46 @@ def work_summary_dict(work: Work, snap: Snapshot | None, distance_km: float | No
     return d
 
 
-def _filter_works(
-    db: Session,
-    q: str | None,
-    district: list[str] | None,
-    status: list[str] | None,
-    lat: float | None,
-    lon: float | None,
-    radius_km: float | None,
-    include_unlocated: bool = True,
-):
-    works = db.query(Work).all()
-    q_norm = normalize_text(q)
-    dist_set = {normalize_text(d) for d in (district or []) if d}
-    stat_set = set(status or [])
+def _apply_common_filters(query, q: str | None, district: list[str] | None, status: list[str] | None):
+    for token in normalize_text(q).split():
+        query = query.filter(Work.search_text.contains(token, autoescape=True))
 
-    results: list[tuple[Work, Snapshot | None, float | None]] = []
-    excluded_unlocated = 0
+    dist_keys = [normalize_text(d) for d in (district or []) if normalize_text(d)]
+    if dist_keys:
+        query = query.filter(or_(*[Work.districts_norm.contains(f"|{k}|", autoescape=True) for k in dist_keys]))
 
-    for w in works:
-        if q_norm:
-            haystack = " ".join(
-                [
-                    w.name_normalized or "",
-                    normalize_text(w.cui),
-                    normalize_text(w.entity),
-                    normalize_text(w.contract_id),
-                ]
-            )
-            if q_norm not in haystack:
-                continue
+    stat_set = [s for s in (status or []) if s]
+    if stat_set:
+        cond = Work.current_status.in_(stat_set)
+        if WorkStatus.DESCONOCIDO.value in stat_set:
+            cond = or_(cond, Work.current_status.is_(None))
+        query = query.filter(cond)
+    return query
 
-        if dist_set and normalize_text(w.district) not in dist_set:
-            continue
 
-        snap = _latest_snapshot(db, w.id)
-        w_status = snap.status if snap else "desconocido"
-        if stat_set and w_status not in stat_set:
-            continue
+def _bbox_around(lat: float, lon: float, radius_km: float) -> tuple[float, float, float, float]:
+    dlat = radius_km / 111.0
+    dlon = radius_km / max(1e-6, 111.32 * math.cos(math.radians(lat)))
+    return lat - dlat, lat + dlat, lon - dlon, lon + dlon
 
-        if w.geo_quality != GeoQuality.VALID.value:
-            if not include_unlocated:
-                excluded_unlocated += 1
-                continue
 
-        dist_km = None
-        if lat is not None and lon is not None:
-            if w.geo_quality == GeoQuality.VALID.value and w.lat is not None and w.lon is not None:
-                dist_km = haversine_km(lat, lon, w.lat, w.lon)
-                if radius_km is not None and dist_km > radius_km:
-                    continue
-            else:
-                if radius_km is not None:
-                    continue
+def _apply_radius_prefilter(query, lat: float | None, lon: float | None, radius_km: float | None):
+    if lat is None or lon is None or radius_km is None:
+        return query
+    min_lat, max_lat, min_lon, max_lon = _bbox_around(lat, lon, radius_km)
+    return query.filter(
+        Work.geo_quality == GeoQuality.VALID.value,
+        Work.lat.between(min_lat, max_lat),
+        Work.lon.between(min_lon, max_lon),
+    )
 
-        results.append((w, snap, dist_km))
 
-    return results, excluded_unlocated
+def _distance(work: Work, lat: float | None, lon: float | None) -> float | None:
+    if lat is None or lon is None:
+        return None
+    if work.geo_quality != GeoQuality.VALID.value or work.lat is None or work.lon is None:
+        return None
+    return haversine_km(lat, lon, work.lat, work.lon)
 
 
 def _encode_cursor(offset: int) -> str:
@@ -136,6 +128,18 @@ def _decode_cursor(cursor: str | None) -> int:
         return 0
 
 
+def _parse_bbox(bbox: str | None) -> tuple[float, float, float, float] | None:
+    if not bbox:
+        return None
+    try:
+        parts = [float(p) for p in bbox.split(",")]
+    except ValueError:
+        parts = []
+    if len(parts) != 4:
+        raise ApiException(400, "bad_request", "Formato de bbox inválido. Usa minLon,minLat,maxLon,maxLat.")
+    return parts[0], parts[1], parts[2], parts[3]
+
+
 @router.get("")
 def list_works(
     q: str | None = None,
@@ -150,24 +154,48 @@ def list_works(
     cursor: str | None = None,
     db: Session = Depends(get_db),
 ):
-    rows, _ = _filter_works(db, q, district, status, lat, lon, radius_km, include_unlocated)
-
-    if sort == "distance" or (lat is not None and lon is not None and sort == "relevance"):
-        rows.sort(key=lambda r: (r[2] is None, r[2] or 999999.0))
-    elif sort == "name":
-        rows.sort(key=lambda r: r[0].name_normalized)
-    else:
-        rows.sort(key=lambda r: r[0].last_updated_at or r[0].first_seen_at, reverse=True)
-
+    query = _apply_common_filters(db.query(Work), q, district, status)
+    if not include_unlocated:
+        query = query.filter(Work.geo_quality == GeoQuality.VALID.value)
+    query = _apply_radius_prefilter(query, lat, lon, radius_km)
     offset = _decode_cursor(cursor)
-    page = rows[offset : offset + limit]
-    next_cursor = _encode_cursor(offset + limit) if (offset + limit) < len(rows) else None
 
+    has_point = lat is not None and lon is not None
+    if has_point and (radius_km is not None or sort in ("distance", "relevance")):
+        # Distancia exacta en Python sobre el conjunto ya acotado por SQL (bbox).
+        rows = [(w, _distance(w, lat, lon)) for w in query.all()]
+        if radius_km is not None:
+            rows = [(w, d) for w, d in rows if d is not None and d <= radius_km]
+        if sort in ("distance", "relevance"):
+            rows.sort(key=lambda r: (r[1] is None, r[1] if r[1] is not None else 0.0))
+        elif sort == "name":
+            rows.sort(key=lambda r: r[0].name_normalized or "")
+        else:
+            rows.sort(key=lambda r: _aware_ts(r[0]), reverse=True)
+        total = len(rows)
+        page = rows[offset : offset + limit]
+    else:
+        total = query.order_by(None).count()
+        if sort == "name":
+            query = query.order_by(Work.name_normalized.asc(), Work.id)
+        else:
+            query = query.order_by(Work.last_updated_at.desc(), Work.id)
+        page = [(w, _distance(w, lat, lon)) for w in query.offset(offset).limit(limit).all()]
+
+    next_cursor = _encode_cursor(offset + limit) if (offset + limit) < total else None
     return {
-        "items": [work_summary_dict(w, s, d) for w, s, d in page],
+        "items": [work_summary_dict(w, d) for w, d in page],
         "next_cursor": next_cursor,
-        "total": len(rows),
+        "total": total,
     }
+
+
+def _aware_ts(work: Work):
+    ts = work.last_updated_at or work.first_seen_at
+    return ts if ts is None or ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+
+
+MAP_MAX_ITEMS = 5000
 
 
 @router.get("/map")
@@ -181,38 +209,39 @@ def works_map(
     bbox: str | None = None,
     db: Session = Depends(get_db),
 ):
-    rows, excluded_unlocated = _filter_works(
-        db, q, district, status, lat, lon, radius_km, include_unlocated=False
+    bbox_vals = _parse_bbox(bbox)
+    filtered = _apply_common_filters(db.query(Work), q, district, status)
+    excluded_unlocated = filtered.filter(Work.geo_quality != GeoQuality.VALID.value).order_by(None).count()
+
+    query = filtered.filter(
+        Work.geo_quality == GeoQuality.VALID.value, Work.lat.isnot(None), Work.lon.isnot(None)
     )
+    query = _apply_radius_prefilter(query, lat, lon, radius_km)
+    if bbox_vals:
+        min_lon, min_lat, max_lon, max_lat = bbox_vals
+        query = query.filter(Work.lon.between(min_lon, max_lon), Work.lat.between(min_lat, max_lat))
 
-    bbox_vals = None
-    if bbox:
-        try:
-            parts = [float(p) for p in bbox.split(",")]
-            if len(parts) == 4:
-                bbox_vals = parts  # minLon, minLat, maxLon, maxLat
-        except ValueError:
-            raise ApiException(400, "bad_request", "Formato de bbox inválido. Usa minLon,minLat,maxLon,maxLat.")
+    rows = query.with_entities(
+        Work.id, Work.lat, Work.lon, Work.current_status, Work.name, Work.location_source
+    ).all()
+    if lat is not None and lon is not None and radius_km is not None:
+        rows = [r for r in rows if haversine_km(lat, lon, r.lat, r.lon) <= radius_km]
 
-    items = []
-    for w, snap, _ in rows[:5000]:
-        if w.lat is None or w.lon is None:
-            continue
-        if bbox_vals:
-            min_lon, min_lat, max_lon, max_lat = bbox_vals
-            if not (min_lon <= w.lon <= max_lon and min_lat <= w.lat <= max_lat):
-                continue
-        items.append(
+    return {
+        "items": [
             {
-                "id": w.id,
-                "lat": w.lat,
-                "lon": w.lon,
-                "status": snap.status if snap else "desconocido",
-                "name": w.name,
+                "id": r.id,
+                "lat": r.lat,
+                "lon": r.lon,
+                "status": r.current_status or WorkStatus.DESCONOCIDO.value,
+                "name": r.name,
+                "location_source": r.location_source,
             }
-        )
-
-    return {"items": items, "excluded_unlocated": excluded_unlocated}
+            for r in rows[:MAP_MAX_ITEMS]
+        ],
+        "excluded_unlocated": excluded_unlocated,
+        "truncated": len(rows) > MAP_MAX_ITEMS,
+    }
 
 
 @router.get("/{work_id}")
@@ -225,7 +254,7 @@ def get_work(
     if not work:
         raise ApiException(404, "not_found", "Obra no encontrada.")
 
-    snap = _latest_snapshot(db, work.id)
+    snap = _latest_snapshot(db, work)
     source_ids = set()
     if snap:
         source_ids.add(snap.source_id)
@@ -254,6 +283,10 @@ def get_work(
     data_notes = []
     if snap and snap.physical_actual is None:
         data_notes.append("El avance físico real no está disponible en la fuente oficial consultada.")
+    if work.reported_amount is not None:
+        data_notes.append(
+            "El monto reportado en INFOBRAS (reported_amount) no equivale al presupuesto inicial ni al monto contratado."
+        )
 
     return {
         "id": work.id,
@@ -266,7 +299,11 @@ def get_work(
         "lat": work.lat,
         "lon": work.lon,
         "geo_quality": work.geo_quality,
+        "location_source": work.location_source,
+        "location_note": LOCATION_NOTES.get(work.location_source or ""),
         "status": snap.status if snap else "desconocido",
+        "reported_amount": work.reported_amount,
+        "details": work.extra or {},
         "current_snapshot": _snapshot_to_dict(snap) if snap else None,
         "time_elapsed_pct": calc_time_elapsed_pct(snap.start_date, snap.end_date) if snap else None,
         "extensions": [
@@ -378,7 +415,7 @@ def chat_about_work(
     work = db.query(Work).filter(Work.id == work_id).first()
     if not work:
         raise ApiException(404, "not_found", "Obra no encontrada.")
-    snap = _latest_snapshot(db, work.id)
+    snap = _latest_snapshot(db, work)
     src_ids = [snap.source_id] if snap else []
     missing = []
     if not work.incidents:

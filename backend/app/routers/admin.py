@@ -2,30 +2,58 @@ import hashlib
 import json
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+import logging
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.deps import ApiException, require_admin_key
 from app.models import Ingestion, Notification, Snapshot, Source, Work, utcnow
 from app.schemas import SimulateEventRequest
 from app.services.event_engine import evaluate_snapshot_transition, run_deadline_check_all
 from app.services.ingestion import ingest_csv_bytes
 from app.services.scheduler import job_deliver_queue
+from app.services.work_index import apply_snapshot_to_work
 from app.utils import to_utc_iso
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["Administración y Demo"], dependencies=[Depends(require_admin_key)])
 
 
+def _run_ingestion(ingestion_id: str, content: bytes, file_name: str, source_label: str) -> None:
+    db = SessionLocal()
+    try:
+        ing = db.get(Ingestion, ingestion_id)
+        ingest_csv_bytes(db, content, file_name, source_label=source_label, ingestion_obj=ing)
+    except Exception as exc:  # se registra en la ingesta; no se pierde en silencio
+        logger.exception("Ingesta %s falló", ingestion_id)
+        db.rollback()
+        ing = db.get(Ingestion, ingestion_id)
+        if ing:
+            ing.status = "failed"
+            ing.stats = {"error": str(exc)[:500]}
+            db.commit()
+    finally:
+        db.close()
+
+
 @router.post("/ingestions", status_code=202)
 async def upload_ingestion(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     source_label: str = Form(default="csv"),
     db: Session = Depends(get_db),
 ):
+    """Encola la ingesta (puede tardar con miles de filas). Consultar GET /admin/ingestions/{id}."""
     content = await file.read()
-    ing = ingest_csv_bytes(db, content, file.filename or "upload.csv", source_label=source_label)
-    return {"id": ing.id, "status": ing.status, **(ing.stats or {})}
+    file_name = file.filename or "upload.csv"
+    ing = Ingestion(file_name=file_name, source_label=source_label, status="processing")
+    db.add(ing)
+    db.commit()
+    background_tasks.add_task(_run_ingestion, ing.id, content, file_name, source_label)
+    return {"id": ing.id, "status": ing.status}
 
 
 @router.get("/ingestions/{ingestion_id}")
@@ -79,6 +107,7 @@ def simulate_event(body: SimulateEventRequest, db: Session = Depends(get_db)):
     )
     db.add(new_snap)
     db.flush()
+    apply_snapshot_to_work(work, new_snap)
     work.last_updated_at = utcnow()
 
     evs = evaluate_snapshot_transition(db, work, prev, new_snap, simulated=True)

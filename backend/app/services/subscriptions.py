@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.enums import Channel, DeliveryStatus, Frequency, GeoQuality, Priority
 from app.models import Event, Notification, Subscription, Work, utcnow
+from app.services.work_index import work_district_keys
 from app.utils import haversine_km, normalize_text
 
 PRIORITY_ORDER = {
@@ -65,7 +66,7 @@ def dispatch_event_notifications(db: Session, event: Event, work: Work) -> int:
         return 1
 
     subs = db.query(Subscription).filter(Subscription.enabled.is_(True)).all()
-    work_district_norm = normalize_text(work.district)
+    work_districts = work_district_keys(work)
 
     for sub in subs:
         if event.type not in (sub.categories or []):
@@ -91,9 +92,9 @@ def dispatch_event_notifications(db: Session, event: Event, work: Work) -> int:
                 if haversine_km(work.lat, work.lon, c_lat, c_lon) <= (sub.radius_km or 2):
                     matched_by.append("radius")
 
-        if sub.districts_enabled and work_district_norm:
+        if sub.districts_enabled and work_districts:
             sub_districts_norm = {normalize_text(d) for d in (sub.districts or [])}
-            if work_district_norm in sub_districts_norm:
+            if work_districts & sub_districts_norm:
                 matched_by.append("district")
 
         if not matched_by:

@@ -1,0 +1,1499 @@
+{
+  "obras": 11488,
+  "multidistritales": 97,
+  "por_distrito": {
+    "Lima": 656,
+    "Ancón": 219,
+    "Ate": 898,
+    "Barranco": 70,
+    "Breña": 74,
+    "Carabayllo": 517,
+    "Chaclacayo": 109,
+    "Chorrillos": 323,
+    "Cieneguilla": 154,
+    "Comas": 414,
+    "El Agustino": 265,
+    "Independencia": 233,
+    "Jesús María": 108,
+    "La Molina": 243,
+    "La Victoria": 183,
+    "Lince": 62,
+    "Los Olivos": 467,
+    "Lurigancho": 784,
+    "Lurín": 210,
+    "Magdalena del Mar": 99,
+    "Pueblo Libre": 65,
+    "Miraflores": 102,
+    "Pachacámac": 234,
+    "Pucusana": 134,
+    "Puente Piedra": 837,
+    "Punta Hermosa": 72,
+    "Punta Negra": 51,
+    "Rímac": 215,
+    "San Bartolo": 68,
+    "San Borja": 212,
+    "San Isidro": 169,
+    "San Juan de Lurigancho": 763,
+    "San Juan de Miraflores": 406,
+    "San Luis": 111,
+    "San Martín de Porres": 541,
+    "San Miguel": 135,
+    "Santa Anita": 257,
+    "Santa María del Mar": 32,
+    "Santa Rosa": 129,
+    "Santiago de Surco": 132,
+    "Surquillo": 121,
+    "Villa El Salvador": 311,
+    "Villa María del Triunfo": 446
+  },
+  "cobertura": {
+    "latitud": 0,
+    "latitud_inversion": 6143,
+    "monto_obra": 11083,
+    "costo_expediente": 85,
+    "pim_anual_geo": 6143,
+    "pim_inversion": 85,
+    "avance_fisico": 1,
+    "avance_financiero": 0,
+    "avance_financiero_inversion": 5765,
+    "avance_fisico_cgr": 85,
+    "obra_con_serie_ssi_en_historial": 85
+  },
+  "con_pim_inversion": 6166,
+  "informes_unicos": 163,
+  "resumenes_leidos": 154,
+  "validaciones_por_fuente": {
+    "CGR obras": 152,
+    "GeoInvierte": 6143,
+    "SEACE": 599
+  },
+  "obras_vinculadas": 6299,
+  "estados": {
+    "Culminada": 9752,
+    "En ejecución": 663,
+    "No iniciada": 1051,
+    "Paralizada": 22
+  },
+  "incidencias": {
+    "geo_fuera_o_inconsistente": 124
+  },
+  "filas": {
+    "catalogo_estados": 12,
+    "coincidencias_fuentes": 10357,
+    "contratos": 651,
+    "discrepancias_oficiales": 178,
+    "distritos": 43,
+    "fuentes": 23,
+    "historial_obras": 18341,
+    "informes_contraloria": 290,
+    "obras_publicas_lima": 11488,
+    "registros_oficiales": 34544,
+    "trazabilidad_datos_oficiales": 519295,
+    "ultimos_datos_fechados": 28325,
+    "diccionario_datos": 304
+  },
+  "faltantes_pct": {
+    "catalogo_estados": {
+      "fuente": 0.0,
+      "estado_original": 0.0,
+      "estado_normalizado": 33.3333,
+      "nivel": 0.0,
+      "observado": 0.0
+    },
+    "coincidencias_fuentes": {
+      "id_obra_interno": 0.0,
+      "id_registro": 0.0,
+      "fuente": 0.0,
+      "similitud_nombre": 0.0,
+      "criterios": 0.0,
+      "validacion": 0.0
+    },
+    "contratos": {
+      "id_obra_interno": 0.0,
+      "id_registro": 0.0,
+      "fuente": 0.0,
+      "numero_contrato": 0.0,
+      "contratista": 13.5177,
+      "fecha_suscripcion": 0.1536,
+      "codigo_contrato": 7.9877,
+      "item": 7.9877,
+      "ruc_pago": 7.9877,
+      "monto_contratado_total": 7.9877,
+      "monto_adicional": 7.9877,
+      "fecha_fin_actualizada": 7.9877,
+      "url_contrato": 7.9877,
+      "fecha_publicacion": 7.9877,
+      "fecha_actualizacion": 100.0,
+      "fecha_corte": 100.0,
+      "fecha_acontecimiento": 0.1536,
+      "fecha_extraccion": 0.0,
+      "fecha_verificacion": 0.0,
+      "url_fuente": 0.0,
+      "precision_fecha": 0.1536,
+      "monto_reduccion": 7.9877,
+      "monto_prorroga": 7.9877,
+      "monto_complementario": 7.9877,
+      "fecha_inicio_vigencia": 7.9877,
+      "fecha_fin_inicial": 7.9877,
+      "registro_contratista": 21.3518
+    },
+    "discrepancias_oficiales": {
+      "id_obra_interno": 0.0,
+      "variable": 0.0,
+      "valor_a": 0.0,
+      "valor_b": 0.0,
+      "registro_a": 0.0,
+      "registro_b": 0.0,
+      "fecha_a": 42.1348,
+      "fecha_b": 11.7978,
+      "fuente_a": 0.0,
+      "url_a": 0.0,
+      "extraccion_a": 0.0,
+      "fuente_b": 0.0,
+      "url_b": 0.0,
+      "extraccion_b": 0.0,
+      "clasificacion": 0.0,
+      "contradiccion_confirmada": 0.0
+    },
+    "distritos": {
+      "distrito": 0.0,
+      "ubigeo": 0.0,
+      "obras": 0.0,
+      "solo_este_distrito": 0.0
+    },
+    "fuentes": {
+      "fuente": 0.0,
+      "url": 0.0,
+      "metodo": 0.0,
+      "estado_acceso": 0.0,
+      "fecha_consulta": 0.0,
+      "fecha_publicacion": 91.3043,
+      "fecha_corte": 91.3043
+    },
+    "historial_obras": {
+      "id_obra_interno": 0.0,
+      "id_registro": 0.0,
+      "fuente": 0.0,
+      "corte": 99.1658,
+      "estado_original": 36.5356,
+      "monto_obra": 39.5725,
+      "avance_fisico": 98.7024,
+      "costo_expediente": 99.1658,
+      "costo_inversion": 65.6725,
+      "saldo_inversion": 99.1658,
+      "pim_inversion": 96.5869,
+      "motivo_paralizacion": 99.1658,
+      "devengado_acumulado_inversion": 66.5067,
+      "avance_financiero_inversion": 68.5677,
+      "fecha_publicacion": 99.1658,
+      "fecha_actualizacion": 100.0,
+      "fecha_corte": 99.1658,
+      "fecha_acontecimiento": 96.1398,
+      "fecha_extraccion": 0.0,
+      "fecha_verificacion": 0.0,
+      "url_fuente": 0.0,
+      "precision_fecha": 96.1289,
+      "ejercicio": 97.4211,
+      "pia_inversion": 97.4211,
+      "devengado_anual_inversion": 97.4211
+    },
+    "informes_contraloria": {
+      "id_obra_interno": 0.0,
+      "id_registro": 0.0,
+      "numero_informe": 0.0,
+      "tipo_control": 0.0,
+      "tipo_accion": 0.0,
+      "titulo": 0.0,
+      "anio_emision": 0.0,
+      "entidad_auditada": 0.0,
+      "url_informe": 0.0,
+      "url_resumen": 0.0,
+      "fecha_informe": 15.8621,
+      "id_pdf": 3.1034,
+      "pagina": 3.1034,
+      "texto_pagina": 3.1034,
+      "extracto_situaciones": 21.0345,
+      "riesgos": 100.0,
+      "irregularidades_documentadas": 100.0,
+      "presuntas_irregularidades": 100.0,
+      "medidas_correctivas": 100.0,
+      "periodo_evaluado": 100.0,
+      "recomendaciones": 100.0,
+      "observaciones": 100.0,
+      "fecha_publicacion": 100.0,
+      "fecha_actualizacion": 100.0,
+      "fecha_corte": 96.8966,
+      "fecha_acontecimiento": 0.0,
+      "fecha_extraccion": 0.0,
+      "fecha_verificacion": 0.0,
+      "url_fuente": 0.0,
+      "precision_fecha": 0.0
+    },
+    "obras_publicas_lima": {
+      "id_obra_interno": 0.0,
+      "codigo_infobras": 0.0,
+      "nombre": 0.0,
+      "departamento": 0.0,
+      "provincia": 0.0,
+      "distrito": 0.0,
+      "ubigeo": 0.0,
+      "cui": 4.9095,
+      "fuente_base": 0.0,
+      "registro_base": 0.0,
+      "procedencia": 0.0,
+      "estado_original": 0.0,
+      "estado_normalizado": 0.0,
+      "snip": 0.0609,
+      "tipo_obra": 0.0,
+      "subtipo": 0.0087,
+      "entidad_responsable": 0.0087,
+      "modalidad": 0.0,
+      "ejecutor": 52.5244,
+      "contratista": 52.8987,
+      "ruc_ejecutor": 52.594,
+      "supervisor": 20.0992,
+      "fecha_inicio": 9.2792,
+      "fecha_fin_reportada": 17.2876,
+      "plazo_obra": 17.3572,
+      "monto_obra": 3.5254,
+      "actualizacion": 0.0087,
+      "url_ficha": 0.0087,
+      "consulta_utc": 0.0087,
+      "latitud_inversion": 46.5268,
+      "longitud_inversion": 46.5268,
+      "estado_inversion": 46.5268,
+      "funcion": 46.5268,
+      "costo_inversion_geo": 46.5268,
+      "devengado_acumulado_inversion": 46.5268,
+      "pim_anual_geo": 46.5268,
+      "devengado_anual_inversion": 46.5268,
+      "avance_financiero_inversion": 49.8172,
+      "latitud": 100.0,
+      "longitud": 100.0,
+      "presupuesto_inicial": 100.0,
+      "presupuesto_actualizado": 100.0,
+      "pia": 100.0,
+      "avance_financiero": 100.0,
+      "avance_fisico_programado": 100.0,
+      "fecha_medicion": 99.9913,
+      "fecha_culminacion_real": 100.0,
+      "fecha_suspension": 100.0,
+      "fecha_reactivacion": 100.0,
+      "trabajos_ejecutados": 100.0,
+      "actividades_pendientes": 100.0,
+      "monto_contractual_inicial": 100.0,
+      "monto_contractual_actualizado": 100.0,
+      "avance_fisico": 99.9913,
+      "costo_expediente": 99.2601,
+      "costo_inversion": 99.2601,
+      "saldo_inversion": 99.2601,
+      "pim_inversion": 99.2601,
+      "motivo_paralizacion": 99.2601,
+      "sector": 99.2601,
+      "corte_cgr": 99.2601,
+      "descripcion_inversion": 99.2601,
+      "direccion": 99.4429,
+      "ejercicio_ssi": 99.2688,
+      "pia_inversion_ssi": 99.2688,
+      "pim_inversion_ssi": 99.2688,
+      "devengado_anual_ssi": 99.2688,
+      "avance_fisico_cgr": 99.2601,
+      "periodo_avance_cgr": 99.2688
+    },
+    "registros_oficiales": {
+      "id_registro": 0.0,
+      "id_obra_interno": 45.5245,
+      "fuente": 0.0,
+      "url": 0.0,
+      "corte": 98.7089,
+      "extraido_utc": 0.0,
+      "original_json": 0.0,
+      "fecha_publicacion": 96.8186,
+      "fecha_actualizacion": 100.0,
+      "fecha_corte": 98.7089,
+      "fecha_extraccion": 0.0,
+      "fecha_verificacion": 0.0
+    },
+    "trazabilidad_datos_oficiales": {
+      "id_registro": 0.0,
+      "id_obra_interno": 35.7117,
+      "variable": 0.0,
+      "valor_original": 0.0,
+      "valor_normalizado": 0.0,
+      "unidad_medida": 70.9161,
+      "fuente": 0.0,
+      "url_fuente": 0.0,
+      "fecha_publicacion": 96.7294,
+      "fecha_actualizacion": 100.0,
+      "fecha_corte": 98.9274,
+      "fecha_acontecimiento": 94.1821,
+      "fecha_extraccion": 0.0,
+      "fecha_verificacion": 0.0,
+      "precision_fecha": 92.1045,
+      "observaciones": 56.4377
+    },
+    "ultimos_datos_fechados": {
+      "id_obra_interno": 0.0,
+      "variable": 0.0,
+      "ambito": 80.1977,
+      "base_temporal": 0.0,
+      "precision_fecha": 0.0,
+      "fecha_referencia": 0.0,
+      "id_registro": 0.0,
+      "valor_normalizado": 0.0,
+      "empate": 0.0,
+      "valores_distintos": 0.0
+    },
+    "diccionario_datos": {
+      "archivo": 0.0,
+      "variable": 0.0,
+      "definicion": 0.0,
+      "tipo": 0.0,
+      "unidad": 79.6053,
+      "fuente": 0.0
+    }
+  },
+  "clasificacion_diferencias": {
+    "periodo_desconocido": 95,
+    "mismo_periodo_revisar": 51,
+    "periodos_distintos": 32
+  },
+  "contratos_por_fuente": {
+    "INFOBRAS ficha": 52,
+    "SEACE": 599
+  },
+  "obras_con_serie_ssi": 84,
+  "obras_con_pim_cualquier_inversion": 6166,
+  "obras_con_monto_o_expediente": 11085,
+  "vinculos_unicos_por_fuente": {
+    "CGR obras": 84,
+    "GeoInvierte": 6143,
+    "SEACE": 319
+  },
+  "trazabilidad_por_fuente": {
+    "INFOBRAS": 237715,
+    "CGR obras": 3836,
+    "INFOBRAS ficha": 388,
+    "CGR control": 1734,
+    "SPIC": 510,
+    "GeoInvierte": 260072,
+    "SEACE": 13148,
+    "SSI": 1892
+  },
+  "por_variable": {
+    "codigo_infobras": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "nombre": {
+      "total": 11729,
+      "fecha_extraccion": 11729,
+      "fecha_verificacion": 11729,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.661,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.661,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "distrito": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "ubigeo": {
+      "total": 11640,
+      "fecha_extraccion": 11640,
+      "fecha_verificacion": 11640,
+      "fecha_publicacion": 153,
+      "fecha_corte": 153,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.686,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.686,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "cui": {
+      "total": 11080,
+      "fecha_extraccion": 11080,
+      "fecha_verificacion": 11080,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.583,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.583,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "estado_original": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "estado_normalizado": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "snip": {
+      "total": 11638,
+      "fecha_extraccion": 11638,
+      "fecha_verificacion": 11638,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.651,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.651,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "tipo_obra": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "subtipo": {
+      "total": 11487,
+      "fecha_extraccion": 11487,
+      "fecha_verificacion": 11487,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "entidad_responsable": {
+      "total": 11643,
+      "fecha_extraccion": 11643,
+      "fecha_verificacion": 11643,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "modalidad": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "ejecutor": {
+      "total": 5454,
+      "fecha_extraccion": 5454,
+      "fecha_verificacion": 5454,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "contratista": {
+      "total": 5452,
+      "fecha_extraccion": 5452,
+      "fecha_verificacion": 5452,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "ruc_ejecutor": {
+      "total": 5446,
+      "fecha_extraccion": 5446,
+      "fecha_verificacion": 5446,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "supervisor": {
+      "total": 9179,
+      "fecha_extraccion": 9179,
+      "fecha_verificacion": 9179,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_inicio": {
+      "total": 10422,
+      "fecha_acontecimiento": 10422,
+      "fecha_extraccion": 10422,
+      "fecha_verificacion": 10422,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_fin_reportada": {
+      "total": 9502,
+      "fecha_acontecimiento": 9502,
+      "fecha_extraccion": 9502,
+      "fecha_verificacion": 9502,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "plazo_obra": {
+      "total": 9649,
+      "fecha_extraccion": 9649,
+      "fecha_verificacion": 9649,
+      "fecha_publicacion": 155,
+      "fecha_corte": 155,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.394,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.394,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "monto_obra": {
+      "total": 11083,
+      "fecha_extraccion": 11083,
+      "fecha_verificacion": 11083,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "actualizacion": {
+      "total": 11487,
+      "fecha_extraccion": 11487,
+      "fecha_verificacion": 11487,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "departamento": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "provincia": {
+      "total": 11644,
+      "fecha_extraccion": 11644,
+      "fecha_verificacion": 11644,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 98.652,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 98.652,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "descripcion_inversion": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "costo_expediente": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "costo_inversion": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "saldo_inversion": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "anio_inicio": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_acontecimiento": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "avance_fisico": {
+      "total": 242,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_acontecimiento": 239,
+      "fecha_extraccion": 242,
+      "fecha_verificacion": 242,
+      "faltantes_pct": {
+        "fecha_publicacion": 35.124,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 35.124,
+        "fecha_acontecimiento": 1.24,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "sector": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "motivo_paralizacion": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "pim_inversion": {
+      "total": 157,
+      "fecha_publicacion": 157,
+      "fecha_corte": 157,
+      "fecha_extraccion": 157,
+      "fecha_verificacion": 157,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_medicion": {
+      "total": 155,
+      "fecha_publicacion": 155,
+      "fecha_corte": 155,
+      "fecha_acontecimiento": 155,
+      "fecha_extraccion": 155,
+      "fecha_verificacion": 155,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "registro_inventario": {
+      "total": 48,
+      "fecha_publicacion": 48,
+      "fecha_corte": 48,
+      "fecha_acontecimiento": 48,
+      "fecha_extraccion": 48,
+      "fecha_verificacion": 48,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "informe_situacional": {
+      "total": 28,
+      "fecha_publicacion": 28,
+      "fecha_corte": 28,
+      "fecha_acontecimiento": 28,
+      "fecha_extraccion": 28,
+      "fecha_verificacion": 28,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "direccion": {
+      "total": 64,
+      "fecha_extraccion": 64,
+      "fecha_verificacion": 64,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "contrato": {
+      "total": 52,
+      "fecha_acontecimiento": 51,
+      "fecha_extraccion": 52,
+      "fecha_verificacion": 52,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 1.923,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_contrato": {
+      "total": 51,
+      "fecha_acontecimiento": 51,
+      "fecha_extraccion": 51,
+      "fecha_verificacion": 51,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "numero_informe": {
+      "total": 289,
+      "fecha_corte": 289,
+      "fecha_acontecimiento": 289,
+      "fecha_extraccion": 289,
+      "fecha_verificacion": 289,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "titulo": {
+      "total": 289,
+      "fecha_corte": 289,
+      "fecha_acontecimiento": 289,
+      "fecha_extraccion": 289,
+      "fecha_verificacion": 289,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "tipo_control": {
+      "total": 289,
+      "fecha_corte": 289,
+      "fecha_acontecimiento": 289,
+      "fecha_extraccion": 289,
+      "fecha_verificacion": 289,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "tipo_accion": {
+      "total": 289,
+      "fecha_corte": 289,
+      "fecha_acontecimiento": 289,
+      "fecha_extraccion": 289,
+      "fecha_verificacion": 289,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "url_informe": {
+      "total": 289,
+      "fecha_corte": 289,
+      "fecha_acontecimiento": 289,
+      "fecha_extraccion": 289,
+      "fecha_verificacion": 289,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "url_resumen": {
+      "total": 289,
+      "fecha_corte": 289,
+      "fecha_acontecimiento": 289,
+      "fecha_extraccion": 289,
+      "fecha_verificacion": 289,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 0.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "texto_pagina": {
+      "total": 281,
+      "fecha_acontecimiento": 281,
+      "fecha_extraccion": 281,
+      "fecha_verificacion": 281,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "extracto_situaciones": {
+      "total": 229,
+      "fecha_extraccion": 229,
+      "fecha_verificacion": 229,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "estado_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "funcion": {
+      "total": 21203,
+      "fecha_extraccion": 21203,
+      "fecha_verificacion": 21203,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "costo_inversion_geo": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "devengado_acumulado_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "pim_anual_geo": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "devengado_anual_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "nombre_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "cui_inversion": {
+      "total": 21064,
+      "fecha_extraccion": 21064,
+      "fecha_verificacion": 21064,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "ubigeo_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "situacion_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "latitud_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "longitud_inversion": {
+      "total": 21204,
+      "fecha_extraccion": 21204,
+      "fecha_verificacion": 21204,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "avance_financiero_inversion": {
+      "total": 5765,
+      "fecha_extraccion": 5765,
+      "fecha_verificacion": 5765,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "numero_contrato": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_acontecimiento": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "codigo_contrato": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_acontecimiento": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "ruc_pago": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "monto_contratado_total": {
+      "total": 934,
+      "fecha_publicacion": 934,
+      "fecha_extraccion": 934,
+      "fecha_verificacion": 934,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "monto_adicional": {
+      "total": 934,
+      "fecha_publicacion": 934,
+      "fecha_extraccion": 934,
+      "fecha_verificacion": 934,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "monto_reduccion": {
+      "total": 934,
+      "fecha_publicacion": 934,
+      "fecha_extraccion": 934,
+      "fecha_verificacion": 934,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "monto_prorroga": {
+      "total": 934,
+      "fecha_publicacion": 934,
+      "fecha_extraccion": 934,
+      "fecha_verificacion": 934,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "monto_complementario": {
+      "total": 934,
+      "fecha_publicacion": 934,
+      "fecha_extraccion": 934,
+      "fecha_verificacion": 934,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_suscripcion": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_acontecimiento": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_fin_actualizada": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_acontecimiento": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_inicio_vigencia": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_acontecimiento": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "fecha_fin_inicial": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_acontecimiento": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "item": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "url_contrato": {
+      "total": 942,
+      "fecha_publicacion": 942,
+      "fecha_extraccion": 942,
+      "fecha_verificacion": 942,
+      "faltantes_pct": {
+        "fecha_publicacion": 0.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 100.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "pia_inversion_ssi": {
+      "total": 473,
+      "fecha_acontecimiento": 473,
+      "fecha_extraccion": 473,
+      "fecha_verificacion": 473,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "pim_inversion_ssi": {
+      "total": 473,
+      "fecha_acontecimiento": 473,
+      "fecha_extraccion": 473,
+      "fecha_verificacion": 473,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "devengado_anual_ssi": {
+      "total": 473,
+      "fecha_acontecimiento": 473,
+      "fecha_extraccion": 473,
+      "fecha_verificacion": 473,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    },
+    "ejercicio_ssi": {
+      "total": 473,
+      "fecha_acontecimiento": 473,
+      "fecha_extraccion": 473,
+      "fecha_verificacion": 473,
+      "faltantes_pct": {
+        "fecha_publicacion": 100.0,
+        "fecha_actualizacion": 100.0,
+        "fecha_corte": 100.0,
+        "fecha_acontecimiento": 0.0,
+        "fecha_extraccion": 0.0,
+        "fecha_verificacion": 0.0
+      }
+    }
+  },
+  "verificacion": "Consistencia local, claves, fechas, cobertura de nulos y referencias. No implica nueva consulta remota.",
+  "limitaciones": [
+    "Listado sin avance físico utilizable. Fichas individuales y SSI limitados a obras del anexo vinculadas.",
+    "Coordenadas y avance financiero en GeoInvierte corresponden a la inversión.",
+    "No hay validación humana de las coincidencias. Las fuentes sin fecha oficial no permiten establecer vigencia.",
+    "Una obra multidistrital cuenta en cada distrito."
+  ],
+  "obras_con_observacion_fisica": 85,
+  "series_ssi_historial": 85,
+  "preservacion": {
+    "ids_originales_unicos": 34071,
+    "ids_originales_ausentes": 0,
+    "nuevos_ssi": 473
+  },
+  "nota_ssi": "85 obras tienen historial. Para 84 existe una fila única del último año. Una tiene dos registros para 2026."
+}

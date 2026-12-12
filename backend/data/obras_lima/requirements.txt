@@ -1,0 +1,5 @@
+openpyxl>=3.1,<4
+rapidfuzz>=3.14,<4
+beautifulsoup4>=4.12,<5
+pypdf>=6,<7
+tzdata>=2025.1

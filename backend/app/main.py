@@ -9,13 +9,16 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.deps import ApiException, ensure_demo_user
+from app.migrations import add_missing_columns_and_indexes, backfill_work_fields
 from app.models import Work
 from app.routers import (
     admin,
     auth,
     catalogs,
     evidence,
+    explain,
     health,
+    media,
     notifications,
     reports,
     subscriptions,
@@ -30,9 +33,11 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    add_missing_columns_and_indexes(engine)
     db = SessionLocal()
     try:
         ensure_demo_user(db)
+        backfill_work_fields(db)
         if db.query(Work).count() == 0:
             seed_path = Path("data/seed_obras.csv")
             if seed_path.exists():
@@ -90,6 +95,8 @@ API_PREFIX = "/api/v1"
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(catalogs.router, prefix=API_PREFIX)
+app.include_router(media.router, prefix=API_PREFIX)
+app.include_router(explain.router, prefix=API_PREFIX)
 app.include_router(works.router, prefix=API_PREFIX)
 app.include_router(subscriptions.router, prefix=API_PREFIX)
 app.include_router(evidence.router, prefix=API_PREFIX)
