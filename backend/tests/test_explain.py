@@ -149,3 +149,35 @@ def test_post_gemma_retries_overload(monkeypatch):
     with httpx.Client(transport=httpx.MockTransport(handler)) as c:
         with pytest.raises(httpx.HTTPStatusError):
             gemma.post_gemma(c, "https://x/models/m:generateContent", "k", {})
+
+
+def test_year_filter(client):
+    db = SessionLocal()
+    try:
+        def mk(name, status, start, end):
+            w = Work(name=name, district="Ate", entity="MUNI", geo_quality="valid", lat=-12.03, lon=-76.92)
+            w.name_normalized = normalize_text(name)
+            refresh_work_search_fields(w)
+            db.add(w)
+            db.flush()
+            snap = Snapshot(work_id=w.id, status=status, start_date=start, end_date=end, source_id="src_test",
+                            hash=f"h_{name}")
+            db.add(snap)
+            db.flush()
+            apply_snapshot_to_work(w, snap)
+            return w.id
+        old = mk("Anio vieja culminada", "culminada", date(2013, 1, 1), date(2014, 6, 1))
+        new = mk("Anio nueva culminada", "culminada", date(2024, 1, 1), date(2025, 3, 1))
+        open_ = mk("Anio vigente sin fin", "en_ejecucion", date(2016, 1, 1), None)
+        nodate = mk("Anio por iniciar sin fechas", "por_iniciar", None, None)
+        db.commit()
+    finally:
+        db.close()
+
+    def ids(qs):
+        return {i["id"] for i in client.get(f"/api/v1/works/map?q=anio&{qs}").json()["items"]}
+    assert ids("year_from=2024") == {new, open_, nodate}
+    assert ids("year_to=2014") == {old, nodate}  # la vigente empezó en 2016
+    assert ids("year_from=2019&year_to=2020") == {open_, nodate}
+    assert client.get("/api/v1/works?q=anio&year_from=2024").json()["total"] == 3
+    assert client.get("/api/v1/works/map?year_from=2026&year_to=2020").status_code == 422

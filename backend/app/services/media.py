@@ -53,12 +53,36 @@ OBRA_CONTEXT_PREFIXES = (
     "obra", "construc", "remodel", "proyecto", "paraliz", "inaugur", "ejecuc", "licitac", "contralor",
     "presupuest", "trabajos", "abandon", "mejoramiento", "rehabilit", "ampliac", "reconstru", "retraso",
     "demora", "inconclus", "entrega", "expediente", "contratist", "consorcio", "adjudic", "colaps",
+    "constru", "conclu", "demol", "deterior", "invers", "invirti", "millones",
 )
 STOPWORDS = {
     "de", "del", "la", "las", "el", "los", "y", "e", "en", "a", "al", "con", "para", "por", "sn", "s", "n",
     "nro", "no", "u", "o", "su", "sus", "que", "lima", "peru", "distrito", "provincia", "departamento",
 }
 CONNECTORS = {"y", "de", "del", "la", "las", "el", "los", "san", "santa", "santo"}
+# Prefijos de topónimos: comunes por sí solos ("san" aparece en miles de obras) pero forman parte del
+# nombre propio que usa la prensa ("San Genaro", "Villa María", "Virgen de Lourdes").
+PLACE_PREFIXES = {"san", "santa", "santo", "santisima", "virgen", "senor", "sagrado", "nuestra", "villa",
+                  "nueva", "nuevo", "puerto", "santa"}
+_PURE_CONNECTORS = CONNECTORS - PLACE_PREFIXES
+# Familias de tipo de obra: la prensa no usa el nombre oficial ("complejo deportivo" -> "estadio").
+TYPE_GROUPS = {
+    "deporte": {"complejo", "deportivo", "deportiva", "estadio", "coliseo", "polideportivo", "losa", "cancha",
+                "piscina", "deportivos", "deportivas"},
+    "educacion": {"colegio", "institucion", "educativa", "escuela", "colegios", "aulas", "ie"},
+    "salud": {"hospital", "salud", "posta", "policlinico", "clinica"},
+    "vial": {"pistas", "veredas", "pista", "vial", "via", "vias", "carretera", "avenida", "intercambio", "bypass",
+             "paso", "desnivel", "puente", "peatonal", "transitabilidad", "movilidad"},
+    "agua": {"agua", "potable", "alcantarillado", "desague", "saneamiento", "colector"},
+    "mercado": {"mercado", "mercados"},
+    "parque": {"parque", "zonal", "plaza", "parques"},
+    "seguridad": {"comisaria"},
+    "riesgo": {"muro", "contencion", "defensa", "riberena", "escaleras", "canal"},
+    "cultura": {"biblioteca", "local", "comunal", "cementerio"},
+}
+# Palabra con la que la prensa suele nombrar cada familia (se añade a la búsqueda si el nombre no la usa).
+TYPE_QUERY_WORD = {"deporte": "estadio", "educacion": "colegio", "salud": "hospital", "mercado": "mercado",
+                   "parque": "parque"}
 WORK_TYPE_WORDS = {
     "complejo", "deportivo", "deportiva", "losa", "parque", "zonal", "pistas", "veredas", "colegio",
     "institucion", "educativa", "hospital", "salud", "mercado", "puente", "peatonal", "agua", "potable",
@@ -104,6 +128,7 @@ class WorkTerms:
     districts: list[str]  # nombres originales
     district_keys: set[str]  # normalizados
     cui: str | None
+    type_groups: set[str] = field(default_factory=set)
     queries: list[str] = field(default_factory=list)
 
 
@@ -147,18 +172,21 @@ def build_terms(work: Work, df: Counter) -> WorkTerms:
     # Frases: secuencias de términos distintivos, admitiendo conectores internos ("paz y libertad").
     phrases: list[list[str]] = []
     run: list[str] = []
-    for tok in words + ["."]:
-        if tok != "." and (distinctive(tok) or (run and tok in CONNECTORS)):
+    seq = words + ["."]
+    for i, tok in enumerate(seq):
+        nxt = seq[i + 1] if i + 1 < len(seq) else "."
+        starts_place = tok in PLACE_PREFIXES and nxt != "." and distinctive(nxt)
+        if tok != "." and (distinctive(tok) or starts_place or (run and tok in CONNECTORS)):
             run.append(tok)
             continue
         while run and run[-1] in CONNECTORS:
             run.pop()
-        if run:
+        if run and any(distinctive(t) for t in run):
             phrases.append(run)
         run = []
     scored = []
     for ph in phrases:
-        core = [t for t in ph if t not in CONNECTORS]
+        core = [t for t in ph if t not in _PURE_CONNECTORS]
         if len(core) >= 2 or (len(core) == 1 and len(core[0]) >= 6 and df.get(core[0], 0) <= SINGLE_TERM_MAX_DF):
             scored.append((len(core), " ".join(ph[:5])))
     scored.sort(key=lambda x: -x[0])
@@ -181,10 +209,18 @@ def build_terms(work: Work, df: Counter) -> WorkTerms:
         districts=districts,
         district_keys=district_keys,
         cui=work.cui,
+        type_groups={g for g, ws in TYPE_GROUPS.items() if type_tokens & ws},
     )
     district = districts[0] if districts else ""
     for ph in top_phrases:
         terms.queries.append(f'"{ph}" {district}'.strip())
+    # Nombre periodístico del tipo de obra ("san genaro" estadio), si el nombre oficial no lo usa.
+    if top_phrases:
+        for g in sorted(terms.type_groups):
+            word = TYPE_QUERY_WORD.get(g)
+            if word and word not in words:
+                terms.queries.append(f'"{top_phrases[0]}" {word}')
+                break
     if type_phrase and district:
         terms.queries.append(f'"{type_phrase}" {district} obra')
     if work.cui and work.current_status == WorkStatus.PARALIZADA.value:
@@ -224,13 +260,34 @@ def score_item(title: str, snippet: str | None, terms: WorkTerms) -> tuple[float
     if cui_hit:
         score += 6
         matched.append(terms.cui)
+    group_words = set().union(*(TYPE_GROUPS[g] for g in terms.type_groups)) if terms.type_groups else set()
     if terms.type_phrase and f" {terms.type_phrase} " in text:
         score += 1.5
         matched.append(terms.type_phrase)
+    elif any(f" {t} " in text for t in group_words):
+        score += 1.5  # "estadio" para un "complejo deportivo"
+        matched.append(next(t for t in sorted(group_words) if f" {t} " in text))
     elif any(f" {t} " in text for t in terms.type_tokens):
         score += 0.5
     strong = cui_hit or (phrase_hit and district_hit)
     return score, matched, strong
+
+
+def mentions_own_type(title: str, snippet: str | None, terms: WorkTerms) -> bool:
+    own = set().union(*(TYPE_GROUPS[g] for g in terms.type_groups)) if terms.type_groups else set()
+    return bool(set(_tokens(f"{title} {snippet or ''}")) & own)
+
+
+def type_conflict(title: str, snippet: str | None, terms: WorkTerms) -> bool:
+    """La nota habla de OTRO tipo de obra del mismo lugar (colegio o mercado "San Genaro" vs. el estadio)."""
+    if not terms.type_groups:
+        return False
+    toks = set(_tokens(f"{title} {snippet or ''}"))
+    own = set().union(*(TYPE_GROUPS[g] for g in terms.type_groups))
+    if toks & own:
+        return False
+    others = set().union(*(ws for g, ws in TYPE_GROUPS.items() if g not in terms.type_groups))
+    return bool(toks & (others - own))
 
 
 def _has_allegations(*texts: str | None) -> bool:
@@ -431,11 +488,23 @@ def _collect(provider, queries: list[str]) -> list[RawItem]:
     return out
 
 
+def cui_only_match(matched: list[str], terms: WorkTerms) -> bool:
+    return bool(terms.cui and terms.cui in matched)
+
+
 def _rank(items: list[RawItem], terms: WorkTerms, social: bool) -> list[tuple[RawItem, float, list[str], bool]]:
     ranked = []
     for item in items:
         score, matched, strong = score_item(item.title, item.snippet, terms)
         context = has_obra_context(item.title, item.snippet)
+        if not cui_only_match(matched, terms):
+            if type_conflict(item.title, item.snippet, terms):
+                continue
+            # Sin mencionar el tipo de obra (estadio, colegio...), la nota debe decir "obra" explícitamente:
+            # evita notas que solo comparten el nombre del lugar ("donación en zona San Genaro").
+            if terms.type_groups and not mentions_own_type(item.title, item.snippet, terms):
+                if "obra" not in _tokens(f"{item.title} {item.snippet or ''}") and "obras" not in _tokens(f"{item.title} {item.snippet or ''}"):
+                    continue
         if social:
             ok = strong and score >= 6 and (context or _has_allegations(item.title, item.snippet))
         else:
@@ -524,10 +593,13 @@ def _aware(dt: datetime | None) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def needs_refresh(ms: MediaSearch | None, now: datetime | None = None) -> bool:
+def needs_refresh(ms: MediaSearch | None, now: datetime | None = None, current_queries: list[str] | None = None) -> bool:
+    """`current_queries`: consultas que se harían hoy; si cambiaron (mejoras del buscador), se repite la búsqueda."""
     settings = get_settings()
     now = now or utcnow()
     if ms is None:
+        return True
+    if ms.status == "done" and current_queries is not None and list(ms.queries or []) != list(current_queries):
         return True
     if ms.status in ("pending", "running"):
         started = _aware(ms.started_at)

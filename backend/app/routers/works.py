@@ -1,11 +1,11 @@
 import base64
 import json
 import math
-from datetime import timezone
+from datetime import date, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import or_
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -72,7 +72,34 @@ def work_summary_dict(work: Work, distance_km: float | None = None) -> dict:
     return d
 
 
-def _apply_common_filters(query, q: str | None, district: list[str] | None, status: list[str] | None):
+def _apply_year_filter(query, year_from: int | None, year_to: int | None):
+    """Obras cuyo periodo de ejecución [inicio, fin] se cruza con [year_from, year_to].
+
+    Sin fecha de fin: si la obra no está culminada se considera vigente (abierta hacia adelante).
+    Obras no culminadas sin ninguna fecha se incluyen (son vigentes y no se deben ocultar).
+    """
+    if year_from is None and year_to is None:
+        return query
+    if year_from is not None and year_to is not None and year_from > year_to:
+        raise ApiException(422, "validation_error", "year_from no puede ser mayor que year_to.")
+    lo = date(year_from or 1900, 1, 1)
+    hi = date(year_to or 2999, 12, 31)
+    not_done = or_(Work.current_status.is_(None), Work.current_status != WorkStatus.CULMINADA.value)
+    start = func.coalesce(Snapshot.start_date, Work.current_end_date)
+    end = case(
+        (Work.current_end_date.is_not(None), Work.current_end_date),
+        (not_done, date(9999, 12, 31)),
+        else_=Snapshot.start_date,
+    )
+    no_dates = and_(Snapshot.start_date.is_(None), Work.current_end_date.is_(None))
+    return query.outerjoin(Snapshot, Snapshot.id == Work.current_snapshot_id).filter(
+        or_(and_(start <= hi, end >= lo), and_(no_dates, not_done))
+    )
+
+
+def _apply_common_filters(query, q: str | None, district: list[str] | None, status: list[str] | None,
+                          year_from: int | None = None, year_to: int | None = None):
+    query = _apply_year_filter(query, year_from, year_to)
     for token in normalize_text(q).split():
         query = query.filter(Work.search_text.contains(token, autoescape=True))
 
@@ -145,6 +172,8 @@ def list_works(
     q: str | None = None,
     district: Annotated[list[str] | None, Query()] = None,
     status: Annotated[list[str] | None, Query()] = None,
+    year_from: int | None = Query(default=None, ge=1990, le=2100),
+    year_to: int | None = Query(default=None, ge=1990, le=2100),
     lat: float | None = None,
     lon: float | None = None,
     radius_km: float | None = None,
@@ -154,7 +183,7 @@ def list_works(
     cursor: str | None = None,
     db: Session = Depends(get_db),
 ):
-    query = _apply_common_filters(db.query(Work), q, district, status)
+    query = _apply_common_filters(db.query(Work), q, district, status, year_from, year_to)
     if not include_unlocated:
         query = query.filter(Work.geo_quality == GeoQuality.VALID.value)
     query = _apply_radius_prefilter(query, lat, lon, radius_km)
@@ -203,6 +232,8 @@ def works_map(
     q: str | None = None,
     district: Annotated[list[str] | None, Query()] = None,
     status: Annotated[list[str] | None, Query()] = None,
+    year_from: int | None = Query(default=None, ge=1990, le=2100),
+    year_to: int | None = Query(default=None, ge=1990, le=2100),
     lat: float | None = None,
     lon: float | None = None,
     radius_km: float | None = None,
@@ -210,7 +241,7 @@ def works_map(
     db: Session = Depends(get_db),
 ):
     bbox_vals = _parse_bbox(bbox)
-    filtered = _apply_common_filters(db.query(Work), q, district, status)
+    filtered = _apply_common_filters(db.query(Work), q, district, status, year_from, year_to)
     excluded_unlocated = filtered.filter(Work.geo_quality != GeoQuality.VALID.value).order_by(None).count()
 
     query = filtered.filter(

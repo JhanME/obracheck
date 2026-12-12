@@ -5,7 +5,14 @@ from app.config import get_settings
 from app.database import SessionLocal, get_db
 from app.deps import ApiException
 from app.models import MediaMention, MediaSearch, Work, utcnow
-from app.services.media import NEWS_DISCLAIMER, SOCIAL_DISCLAIMER, needs_refresh, run_media_search
+from app.services.media import (
+    NEWS_DISCLAIMER,
+    SOCIAL_DISCLAIMER,
+    _document_frequency,
+    build_terms,
+    needs_refresh,
+    run_media_search,
+)
 from app.utils import to_utc_iso
 
 router = APIRouter(prefix="/works", tags=["Obras"])
@@ -57,7 +64,8 @@ def get_work_media(work_id: str, background_tasks: BackgroundTasks, db: Session 
         raise ApiException(404, "not_found", "Obra no encontrada.")
 
     ms = db.get(MediaSearch, work_id)
-    if settings.media_search_enabled and needs_refresh(ms):
+    current_queries = build_terms(work, _document_frequency(db)).queries if ms is not None else None
+    if settings.media_search_enabled and needs_refresh(ms, current_queries=current_queries):
         if ms is None:
             ms = MediaSearch(work_id=work_id)
             db.add(ms)

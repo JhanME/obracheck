@@ -203,3 +203,36 @@ def test_place_mentions_without_obra_context_are_excluded():
     work_news = RawItem(title="Comas: obra en cementerio La Balanza Madrigal sigue paralizada", url="u2", provider="fake")
     kept = [r[0].url for r in _rank([feast, work_news], terms, social=False)]
     assert kept == ["u2"]
+
+
+def test_place_prefix_synonyms_and_type_conflict():
+    from collections import Counter
+    from app.models import Work
+    from app.services.media import _rank, build_terms, needs_refresh, RawItem
+    from app.models import MediaSearch
+
+    w = Work(name="MEJORAMIENTO DEL COMPLEJO DEPORTIVO UBICADO EN EL A.H. SAN GENARO, DISTRITO DE CHORRILLOS",
+             district="Chorrillos", cui="2341531")
+    df = Counter({"san": 3000, "genaro": 25, "mejoramiento": 4000, "ubicado": 200, "h": 800})
+    t = build_terms(w, df)
+    assert t.phrases == ["san genaro"] and t.type_groups == {"deporte"}
+    assert '"san genaro" estadio' in t.queries
+
+    def item(title):
+        return RawItem(title=title, url="https://x.pe/" + str(abs(hash(title))), source_name="X", source_domain="x.pe",
+                       published_at=None, snippet=None, provider="test")
+    ranked = _rank([
+        item("Chorrillos: Estadio de San Genaro lleva 13 años sin concluir"),          # sinónimo + topónimo
+        item("Padres denuncian deterioro en colegio de San Genaro en Chorrillos"),    # otra obra (colegio)
+        item("Entrega de donación a Casa Hogar de zona San Genaro en Chorrillos"),    # solo comparte el lugar
+        item("Atacan bus de la empresa San Genaro en Chorrillos"),                    # sin contexto de obra
+    ], t, social=False)
+    titles = [r[0].title for r in ranked]
+    assert titles == ["Chorrillos: Estadio de San Genaro lleva 13 años sin concluir"]
+    assert ranked[0][1] >= 7 and ranked[0][3]  # relevancia alta
+
+    from app.models import utcnow
+    ms = MediaSearch(work_id="w", status="done", searched_at=utcnow(), queries=['"complejo deportivo" Chorrillos obra'])
+    assert needs_refresh(ms, current_queries=t.queries)
+    ms.queries = t.queries
+    assert not needs_refresh(ms, current_queries=t.queries)

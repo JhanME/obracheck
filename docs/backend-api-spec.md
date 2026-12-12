@@ -339,6 +339,7 @@ entrega fallida queda `failed` con `last_error` (`smtp_not_configured`, `no_reci
 | `q` | string | Texto libre sobre nombre, CUI, entidad (sin tildes, case-insensitive) |
 | `district` | string, repetible | `?district=Comas&district=Ate` |
 | `status` | `work_status`, repetible | |
+| `year_from`, `year_to` | int (1990–2100) | **v0.3.** Obras cuyo periodo de ejecución (inicio–fin) se cruza con esos años. Sin fecha de fin y no culminada ⇒ vigente (abierta hacia adelante). No culminadas sin fechas ⇒ se incluyen. `year_from > year_to` ⇒ 422. También en `/works/map`. |
 | `lat`, `lon`, `radius_km` | number | Filtro por proximidad; si se envían, cada item trae `distance_km` y se ordena por distancia |
 | `include_unlocated` | bool (default `true`) | Incluir obras con `geo_quality ≠ valid` (sí aparecen en búsqueda) |
 | `sort` | `relevance` \| `distance` \| `updated_at` \| `name` | |
