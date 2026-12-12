@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     media_max_news: int = 10
     media_fetch_images: bool = True  # portada (og:image) de las noticias más relevantes
     media_max_images: int = 4
+    # Marca [SIMULADO] en correos de alertas simuladas. Apagarla solo en demos donde el destinatario sabe que es simulación.
+    email_simulated_label: bool = True
     entity_lookup_enabled: bool = True  # enlace de la entidad en gob.pe (asistente de denuncias)
     # Redes sociales: apagado salvo clave de Brave Search y activación explícita.
     social_search_enabled: bool = False

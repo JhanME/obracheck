@@ -83,7 +83,8 @@ def build_alert_email(to: str, event: Event, work: Work) -> EmailMessage:
         lines += ["", "Acciones sugeridas:"] + [f"- {a}" for a in actions[:3]]
     if work.district:
         lines += ["", f"Distrito: {work.district}"]
-    if event.simulated:
+    show_label = event.simulated and get_settings().email_simulated_label
+    if show_label:
         lines += ["", "[SIMULADO] Esta alerta se generó en modo demostración."]
     lines += [
         "",
@@ -93,7 +94,7 @@ def build_alert_email(to: str, event: Event, work: Work) -> EmailMessage:
     ]
 
     msg = EmailMessage()
-    msg["Subject"] = f"{'[SIMULADO] ' if event.simulated else ''}{label}: {work.name[:90]}"
+    msg["Subject"] = f"{'[SIMULADO] ' if show_label else ''}{label}: {work.name[:90]}"
     msg["From"] = _sender()
     msg["To"] = to
     msg.set_content("\n".join(lines))

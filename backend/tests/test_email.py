@@ -117,3 +117,17 @@ def test_undeliverable_recipient(client, monkeypatch):
     nid = _pending_email()
     deliver_pending_emails(SessionLocal())
     assert _notif(nid).last_error == "no_recipient_email"
+
+
+def test_simulated_label_can_be_turned_off(client, monkeypatch):
+    _settings(monkeypatch, email_simulated_label=False, **SMTP_OK)
+    sent = []
+    monkeypatch.setattr(email_delivery, "send_message", lambda msg: sent.append(msg))
+    db = SessionLocal()
+    db.get(User, "u_demo").email = "vecina@gmail.com"
+    db.commit()
+    db.close()
+    _pending_email(simulated=True)
+    deliver_pending_emails(SessionLocal())
+    msg = sent[-1]
+    assert "SIMULADO" not in msg["Subject"] and "SIMULADO" not in msg.get_content()
