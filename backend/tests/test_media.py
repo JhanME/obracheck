@@ -236,3 +236,47 @@ def test_place_prefix_synonyms_and_type_conflict():
     assert needs_refresh(ms, current_queries=t.queries)
     ms.queries = t.queries
     assert not needs_refresh(ms, current_queries=t.queries)
+
+
+def test_bing_parse_og_image_and_ssrf_guard(monkeypatch):
+    from app.services import media
+
+    rss = b"""<?xml version="1.0"?><rss xmlns:News="https://www.bing.com/news/search?q=x&amp;format=rss"><channel>
+    <item><title>Estadio San Genaro de Chorrillos ser&#225; demolido</title>
+    <link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2frpp.pe%2flima%2fnota-123&amp;c=1</link>
+    <description>Obra abandonada en Chorrillos</description><pubDate>Sat, 09 Aug 2025 05:45:00 GMT</pubDate>
+    <News:Source>RPP</News:Source></item></channel></rss>"""
+
+    class Resp:
+        content = rss
+    monkeypatch.setattr(media, "_polite_get", lambda *a, **k: Resp())
+    [it] = media.BingNewsProvider().search("x")
+    assert it.article_url == "https://rpp.pe/lima/nota-123" and it.url == it.article_url
+    assert it.source_name == "RPP" and it.snippet == "Obra abandonada en Chorrillos" and "será" in it.title
+
+    page = '<html><head><meta property="og:image" content="https://f.rpp.io/a.jpg?w=860&amp;q=80"></head>'
+    assert media.OG_IMAGE_RE[0].search(page).group(1) == "https://f.rpp.io/a.jpg?w=860&amp;q=80"
+    page2 = '<meta content="/img/b.png" name="twitter:image">'
+    assert media.OG_IMAGE_RE[1].search(page2).group(1) == "/img/b.png"
+
+    # Nunca leer direcciones internas (SSRF)
+    for bad in ("http://127.0.0.1/x", "http://localhost/x", "http://169.254.169.254/latest/meta-data", "file:///etc/passwd",
+                "http://10.0.0.5/"):
+        assert media.fetch_og_image(bad) is None
+
+
+def test_collect_merges_google_and_bing_duplicates():
+    from app.services.media import RawItem, _collect
+
+    class P:
+        name = "fake"
+
+        def search(self, q):
+            return [
+                RawItem(title="Estadio San Genaro sería demolido por daños", url="https://news.google.com/rss/a1",
+                        provider="google_news"),
+                RawItem(title="Estadio San Genaro sería demolido por daños - América TV", url="https://americatv.com.pe/n1",
+                        article_url="https://americatv.com.pe/n1", snippet="Resumen", provider="bing_news"),
+            ]
+    [item] = _collect(P(), ["q"])
+    assert item.article_url == "https://americatv.com.pe/n1" and item.snippet == "Resumen"

@@ -532,7 +532,7 @@ redes sociales. Asíncrono con caché de 24 h: la primera llamada devuelve `stat
   "news": [
     { "id": "md_...", "source_type": "medio", "source_name": "RPP Noticias", "source_domain": "rpp.pe",
       "title": "Los Olivos: Parque Zonal Lloque Yupanqui sigue cerrado tras dos años de obras",
-      "url": "https://news.google.com/rss/articles/...", "published_at": "2016-10-08T05:00:00Z",
+      "url": "https://rpp.pe/lima/obras/...", "image_url": "https://f.rpp-noticias.io/....jpg", "published_at": "2016-10-08T05:00:00Z",
       "relevance": "alta", "match_terms": ["lloque yupanqui", "los olivos", "parque zonal"], "contains_allegations": false }
   ],
   "news_disclaimer": "Notas de medios encontradas automáticamente por coincidencia de nombre y ubicación...",
@@ -552,8 +552,14 @@ redes sociales. Asíncrono con caché de 24 h: la primera llamada devuelve `stat
   incluyen publicaciones con coincidencia fuerte. Mostrarlas en una sección aparte, colapsada, con `social_disclaimer`
   visible y etiqueta "No verificado". Si `contains_allegations: true`, aviso reforzado ("contiene acusaciones sin verificar").
   `social` vacío y `social_checked: false` ⇒ no mostrar la sección.
-- Mostrar solo título, medio, fecha y enlace (abrir en navegador externo). Las menciones **no** generan alertas ni se usan como
-  hecho en análisis o reportes.
+- Mostrar título, medio, fecha, portada y enlace (abrir en navegador externo). Las menciones **no** generan alertas ni se usan
+  como hecho en análisis o reportes.
+- **v0.3 — portadas:** `image_url` (puede ser `null`) es la imagen de portada del artículo (`og:image`), solo en las ~4 notas más
+  relevantes. `news` ya viene ordenado: a igual relevancia, primero las que tienen portada. `url` es la URL real del diario
+  cuando se conoce; si no, un enlace de Google News que redirige al diario.
+  UI: las **2 primeras** como tarjetas destacadas con imagen (16:9, `BoxFit.cover`, con placeholder del nombre del medio si
+  `image_url` es `null` o la imagen no carga — muchos diarios bloquean o rotan sus imágenes); el resto en lista compacta
+  (título, medio, fecha) oculta tras **"Ver más (N)"**. Fuentes: Google News RSS + Bing News RSS.
 - `ai_checked: true` cuando Gemma confirmó qué titulares se refieren a esta obra.
 
 #### `POST /works/{id}/chat` 🔒 (P2)

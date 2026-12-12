@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     media_search_enabled: bool = True
     media_cache_hours: int = 24
     media_max_news: int = 10
+    media_fetch_images: bool = True  # portada (og:image) de las noticias más relevantes
+    media_max_images: int = 4
     # Redes sociales: apagado salvo clave de Brave Search y activación explícita.
     social_search_enabled: bool = False
     brave_api_key: str = ""

@@ -40,6 +40,7 @@ def _mention_dict(m: MediaMention) -> dict:
         "source_domain": m.source_domain,
         "title": m.title,
         "url": m.url,
+        "image_url": m.image_url,
         "published_at": to_utc_iso(m.published_at),
         "relevance": m.relevance,
         "match_terms": m.match_terms or [],
@@ -77,7 +78,8 @@ def get_work_media(work_id: str, background_tasks: BackgroundTasks, db: Session 
     mentions = (
         db.query(MediaMention)
         .filter(MediaMention.work_id == work_id)
-        .order_by(MediaMention.score.desc(), MediaMention.published_at.desc())
+        # A igual puntaje, primero las que tienen portada: la app destaca las 2 primeras con imagen.
+        .order_by(MediaMention.score.desc(), MediaMention.image_url.is_(None), MediaMention.published_at.desc())
         .all()
     )
     social = [m for m in mentions if m.kind == "social"]

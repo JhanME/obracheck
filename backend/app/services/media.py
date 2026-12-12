@@ -24,7 +24,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlparse
+import ipaddress
+import socket
+from html import unescape
+from urllib.parse import parse_qs, urljoin, urlparse
 from xml.etree import ElementTree
 
 import httpx
@@ -117,6 +120,7 @@ class RawItem:
     source_domain: str | None = None
     published_at: datetime | None = None
     snippet: str | None = None
+    article_url: str | None = None  # URL real del diario (Google News solo da una redirección codificada)
 
 
 @dataclass
@@ -372,6 +376,61 @@ class GoogleNewsProvider:
         return items
 
 
+def _strip_ns(tag: str) -> str:
+    return tag.split("}", 1)[-1].split(":", 1)[-1].lower()
+
+
+class BingNewsProvider:
+    """RSS de Bing News: aporta la URL real del artículo y un resumen (Google News no da ninguno)."""
+
+    name = "bing_news"
+
+    def search(self, query: str) -> list[RawItem]:
+        resp = _polite_get(self.name, "https://www.bing.com/news/search",
+                           params={"q": query, "format": "rss", "setlang": "es", "cc": "PE"})
+        items: list[RawItem] = []
+        for it in ElementTree.fromstring(resp.content).iter("item"):
+            fields = {_strip_ns(child.tag): (child.text or "").strip() for child in it}
+            title, link = unescape(fields.get("title", "")), unescape(fields.get("link", ""))
+            if not title or not link:
+                continue
+            real = (parse_qs(urlparse(link).query).get("url") or [link])[0]
+            if not real.startswith(("http://", "https://")):
+                continue
+            published = None
+            if fields.get("pubdate"):
+                try:
+                    published = parsedate_to_datetime(fields["pubdate"])
+                except (TypeError, ValueError):
+                    published = None
+            items.append(RawItem(title=title, url=real, article_url=real, provider=self.name,
+                                 source_name=unescape(fields.get("source", "")) or None, source_domain=_domain(real),
+                                 published_at=published, snippet=unescape(fields.get("description", "")) or None))
+        return items
+
+
+class CombinedNewsProvider:
+    """Google News + Bing News. Un proveedor caído no invalida al otro."""
+
+    name = "news"
+
+    def __init__(self, providers: list):
+        self.providers = providers
+
+    def search(self, query: str) -> list[RawItem]:
+        out: list[RawItem] = []
+        errors = 0
+        for p in self.providers:
+            try:
+                out += p.search(query)
+            except Exception as exc:
+                errors += 1
+                logger.info("Proveedor %s falló: %s", p.name, type(exc).__name__)
+        if errors == len(self.providers):
+            raise RuntimeError("todos los proveedores de noticias fallaron")
+        return out
+
+
 class BraveSocialProvider:
     name = "brave"
 
@@ -405,7 +464,7 @@ class BraveSocialProvider:
 
 
 def get_news_provider():
-    return GoogleNewsProvider()
+    return CombinedNewsProvider([GoogleNewsProvider(), BingNewsProvider()])
 
 
 def get_social_provider():
@@ -478,14 +537,122 @@ def _mention_id(work_id: str, url: str) -> str:
 def _collect(provider, queries: list[str]) -> list[RawItem]:
     seen: set[str] = set()
     out: list[RawItem] = []
+    by_title: dict[str, RawItem] = {}
     for q in queries:
         for item in provider.search(q):
-            key = normalize_text(item.title)
-            if item.url in seen or key in seen:
+            key = _title_key(item.title)
+            prev = by_title.get(key)
+            if prev is not None:
+                # Misma nota en Google y Bing: quedarse con la URL real y el resumen.
+                if item.article_url and not prev.article_url:
+                    prev.article_url = item.article_url
+                if item.snippet and not prev.snippet:
+                    prev.snippet = item.snippet
                 continue
-            seen.update({item.url, key})
+            if item.url in seen:
+                continue
+            seen.add(item.url)
+            by_title[key] = item
             out.append(item)
     return out
+
+
+def _title_key(title: str) -> str:
+    """Clave para reconocer la misma nota entre proveedores (Bing a veces trunca o añade el medio)."""
+    for sep in (" - ", " | "):
+        head, _, tail = title.rpartition(sep)
+        if head and len(tail.split()) <= 4:  # " - América TV", " | RPP"
+            title = head
+    return " ".join(_tokens(title)[:9])
+
+
+# ---------------------------------------------------------------- portadas (og:image)
+
+OG_IMAGE_RE = [
+    re.compile(r'<meta[^>]+(?:property|name)=["\'](?:og:image(?::secure_url)?|twitter:image)["\'][^>]*content=["\']([^"\']+)', re.I),
+    re.compile(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\'](?:og:image|twitter:image)["\']', re.I),
+]
+MAX_PAGE_BYTES = 600_000  # el <head> basta; no se descarga la nota completa
+
+
+def _is_public_host(host: str | None) -> bool:
+    """Evita que el servidor sea usado para leer direcciones internas (SSRF)."""
+    if not host:
+        return False
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    return all(ipaddress.ip_address(info[4][0]).is_global for info in infos)
+
+
+def fetch_og_image(url: str) -> str | None:
+    current = url
+    for _ in range(4):  # redirecciones validadas una a una
+        parsed = urlparse(current)
+        if parsed.scheme not in ("http", "https") or not _is_public_host(parsed.hostname):
+            return None
+        with httpx.Client(timeout=8.0, follow_redirects=False, headers={"User-Agent": USER_AGENT}) as client:
+            with client.stream("GET", current) as resp:
+                if resp.is_redirect:
+                    current = urljoin(current, resp.headers.get("location", ""))
+                    continue
+                if resp.status_code != 200 or "html" not in resp.headers.get("content-type", ""):
+                    return None
+                buf = b""
+                for chunk in resp.iter_bytes():
+                    buf += chunk
+                    if len(buf) >= MAX_PAGE_BYTES or b"</head>" in buf:
+                        break
+        page = buf.decode("utf-8", errors="ignore")
+        for rx in OG_IMAGE_RE:
+            m = rx.search(page)
+            if m:
+                img = urljoin(current, unescape(m.group(1).strip()))
+                return img if img.startswith(("https://", "http://")) and len(img) <= 1000 else None
+        return None
+    return None
+
+
+def _resolve_article_urls(rows: list, max_lookups: int = 3) -> None:
+    """Para las primeras notas sin URL real (solo Google News), busca el titular exacto en Bing."""
+    bing = BingNewsProvider()
+    done = 0
+    for item, *_ in rows:
+        if done >= max_lookups:
+            break
+        if item.article_url:
+            continue
+        done += 1
+        try:
+            found = bing.search(f'"{item.title[:120]}"')
+        except Exception as exc:
+            logger.info("Bing no resolvió la URL: %s", type(exc).__name__)
+            continue
+        key = _title_key(item.title)
+        for cand in found:
+            if _title_key(cand.title) == key:
+                item.article_url = cand.article_url
+                break
+
+
+def _attach_images(rows: list, limit: int) -> dict[str, str]:
+    """Portada de las primeras `limit` noticias con URL real. Devuelve {item.url: image_url}."""
+    images: dict[str, str] = {}
+    for item, *_ in rows:
+        if len(images) >= limit:
+            break
+        target = item.article_url
+        if not target:
+            continue
+        try:
+            img = fetch_og_image(target)
+        except Exception as exc:
+            logger.info("Sin portada para %s: %s", _domain(target), type(exc).__name__)
+            img = None
+        if img:
+            images[item.url] = img
+    return images
 
 
 def cui_only_match(matched: list[str], terms: WorkTerms) -> bool:
@@ -549,6 +716,10 @@ def run_media_search(db: Session, work_id: str) -> MediaSearch:
             news_ranked = [r for i, r in enumerate(news_ranked) if i in keep_set]
             social_ranked = [r for j, r in enumerate(social_ranked) if (offset + j) in keep_set]
 
+        images: dict[str, str] = {}
+        if settings.media_fetch_images:
+            _resolve_article_urls(news_ranked[:4])
+            images = _attach_images(news_ranked[: settings.media_max_news], settings.media_max_images)
         db.query(MediaMention).filter(MediaMention.work_id == work.id).delete()
         now = utcnow()
         for kind, rows, limit in (("news", news_ranked, settings.media_max_news),
@@ -561,9 +732,10 @@ def run_media_search(db: Session, work_id: str) -> MediaSearch:
                     source_type="red_social" if kind == "social" else (
                         "oficial" if (item.source_domain or "").endswith("gob.pe") else "medio"),
                     source_name=(item.source_name or item.source_domain or "")[:200] or None,
-                    source_domain=item.source_domain,
+                    source_domain=_domain(item.article_url) or item.source_domain,
                     title=item.title[:500],
-                    url=item.url[:1000],
+                    url=(item.article_url or item.url)[:1000],
+                    image_url=images.get(item.url),
                     published_at=item.published_at,
                     snippet=item.snippet if kind == "social" else None,
                     relevance=_relevance(score, strong),

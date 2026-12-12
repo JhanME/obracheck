@@ -360,6 +360,7 @@ class MediaMention(Base):
     url: Mapped[str] = mapped_column(String(1000))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     snippet: Mapped[str | None] = mapped_column(Text, nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     relevance: Mapped[str] = mapped_column(String(16))  # alta | media
     score: Mapped[float] = mapped_column(Float, default=0.0)
     match_terms: Mapped[list] = mapped_column(JSON, default=list)
