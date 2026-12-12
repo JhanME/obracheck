@@ -1,13 +1,29 @@
-# Backend — ObraCheck
+# ObraCheck (Vigía de Obras) — Backend MVP
 
-Espacio del subgrupo **backend** (API Python, ingesta del CSV unificado, motor de eventos A01–A11,
-integración con Gemma y notificaciones).
+Backend FastAPI + SQLite para la Hackathon DevFest Lima 2026.
 
-👉 La especificación completa y el contrato que consume la app están en
-[`../docs/backend-api-spec.md`](../docs/backend-api-spec.md).
+## Levantar el servidor
 
-Puntos clave para la demo:
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
 
-- Base URL: `/api/v1`, JSON en snake_case, instantes en UTC, dato faltante = `null`.
-- **Sin autenticación:** todo se asocia a un usuario demo implícito `u_demo`.
-- La app Flutter, en modo real, apunta a `http://<ip>:8000/api/v1`.
+- Documentación interactiva (Swagger): `http://localhost:8000/docs`
+- Healthcheck: `http://localhost:8000/api/v1/health`
+- Desde emulador Android (Flutter): `http://10.0.2.2:8000/api/v1`
+
+## Pruebas automatizadas
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+## Conectar Gemma (Google AI Studio)
+
+En `.env`:
+```env
+GEMMA_API_KEY=tu_api_key
+GEMMA_MODEL=gemma-3-27b-it
+GEMMA_SIMULATED=false
+```
+Mientras `GEMMA_SIMULATED=true`, los análisis devuelven respuestas simuladas (`"simulated": true`) respetando las reglas T07, T08, T09 y T10.

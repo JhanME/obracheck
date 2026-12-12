@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    container_name: obracheck-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+      - "3001:8000"
+    environment:
+      - DATABASE_URL=sqlite:////app/db/obracheck.db
+      - UPLOAD_DIR=/app/storage/uploads
+    env_file:
+      - .env
+    volumes:
+      - obracheck_db:/app/db
+      - ./storage:/app/storage
+
+volumes:
+  obracheck_db:
