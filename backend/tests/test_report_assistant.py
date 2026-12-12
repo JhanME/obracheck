@@ -72,7 +72,19 @@ def test_recommends_and_prefills_without_personal_data(client, work_id, monkeypa
     assert "16 769 821.00" in f["monto"]["value"] and "INFOBRAS" in f["monto"]["value"]
     assert f["dni"]["value"] is None and f["dni"]["filled_by"] == "ciudadano"  # nunca datos personales
     assert "1 foto" in f["evidencias"]["value"]
-    assert set(d["missing_required"]) == {"tipo_denunciante", "dni", "nombres", "correo"}
+    assert set(d["missing_required"]) == {"dni", "nombres", "correo"}
+    # PROPUESTA: opción múltiple con sugerencia, tipos de campo y texto para copiar
+    assert f["tipo_denunciante"]["input_type"] == "choice" and f["tipo_denunciante"]["value"] == "Persona natural"
+    assert [o["label"] for o in f["tipo_denunciante"]["options"]] == ["Persona natural", "Persona jurídica"]
+    assert f["materia"]["input_type"] == "choice" and f["materia"]["value"] == "Obra paralizada o abandonada"
+    assert f["descripcion"]["input_type"] == "textarea" and f["descripcion"]["status"] == "propuesta"
+    assert f["dni"]["status"] == "pendiente" and f["correo"]["input_type"] == "email"
+    txt = d["proposal"]["copy_text"]
+    assert txt.startswith("PROPUESTA (verificar antes de presentar)")
+    assert "Formulario oficial: https://denunciaweb2.contraloria.gob.pe/FormularioVirtual/" in txt
+    assert "DNI (obligatorio): [completar]" in txt and "[opciones: Persona natural / Persona jurídica]" in txt
+    assert d["entity"]["name"] == "MUNICIPALIDAD DISTRITAL DE CHORRILLOS" and d["entity"]["gob_pe_url"] is None
+    assert d["entity"]["search_url"].startswith("https://www.gob.pe/busquedas?term=")
     assert d["draft_engine"] == "template" and "presentarse" not in d["disclaimer"]
     assert f["descripcion"]["value"].startswith("Me dirijo a ustedes respecto de la obra")
 
@@ -136,3 +148,37 @@ def test_humanize_days():
     assert rc.humanize_days(10) == "10 días"
     assert rc.humanize_days(200) == "6 meses"
     assert rc.humanize_days(3249) == "9 años"
+
+
+def test_entity_link_resolution(monkeypatch):
+    s = rc.get_settings()
+    monkeypatch.setattr(s, "entity_lookup_enabled", True)
+    rc._ENTITY_CACHE.clear()
+    payload = {"data": {"attributes": {"results": [
+        {"searchable_type": "Page", "url": '<a href="/123-otra">Otra cosa</a>'},
+        {"searchable_type": "Institution", "url": '<a class="x" href="/munipueblolibre">Municipalidad Distrital de Pueblo Libre - MDPL</a>'},
+        {"searchable_type": "Institution", "url": '<a class="x" href="/munichorrillos">Municipalidad Distrital de Chorrillos - MDCH</a>'},
+    ]}}}
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return payload
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            pass
+
+        def get(self, *a, **k):
+            return Resp()
+    monkeypatch.setattr(rc.httpx, "Client", Client)
+    assert rc.resolve_entity_url("MUNICIPALIDAD DISTRITAL DE CHORRILLOS") == "https://www.gob.pe/munichorrillos"
+    assert rc.resolve_entity_url("MUNICIPALIDAD DISTRITAL DE ATE") is None  # sin coincidencia exacta: no adivina

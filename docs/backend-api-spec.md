@@ -602,6 +602,19 @@ Respuesta (no se guarda nada; tarda ~8–12 s con Gemma):
   usuario los copie; **nunca** se envían al backend.
 - Errores: 404 obra, 422 `channel_id` inválido, 403 evidencia de otro usuario u otra obra.
 
+**PROPUESTA (v0.3.1).** Todo lo prellenado es una *propuesta* que el ciudadano debe corroborar. La respuesta añade:
+- En cada `fields[]`: `input_type` (`text` | `textarea` | `choice` | `date` | `email` | `phone` | `file`), `options`
+  (`[{value, label}]` solo en `choice`; `value` = opción sugerida o `null`), `status` (`propuesta` si trae valor, `pendiente`
+  si no) y `hint`. Campos `choice`: `tipo_denunciante`, `tipo_persona`, `tipo_documento`, `tipo_denuncia` (sugiere "Con
+  reserva de identidad"), `reserva_identidad`, `materia`, `derecho_afectado` (las opciones del formulario oficial pueden
+  diferir: elegir la más cercana).
+- `entity`: `{ name, gob_pe_url (p. ej. https://www.gob.pe/munichorrillos, o null), search_url, complaint_book_search_url }`.
+- `channel.official_url`: enlace a usar en el botón final (en `libro_reclamaciones` es la página de la entidad en gob.pe si
+  se encontró; si no, la guía oficial "Presentar un reclamo ante una entidad pública").
+- `proposal`: `{ title: "PROPUESTA — verifica cada dato antes de presentarlo", notice, copy_text }`. `copy_text` es un bloque
+  listo para copiar: encabezado "PROPUESTA (verificar antes de presentar)", canal, enlaces y la lista numerada de campos
+  (`[completar]` para datos personales, `[opciones: A / B]` en opción múltiple, `[adjuntar]` en archivos).
+
 #### `POST /works/{id}/chat` 🔒 (P2)
 ```json
 // request

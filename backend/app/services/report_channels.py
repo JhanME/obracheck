@@ -12,11 +12,16 @@ Reparto de responsabilidades (sección 7 del documento):
 import json
 import logging
 import re
+import threading
+import time
 from datetime import date
+
+import httpx
 
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import Evidence, Work
 from app.services.explain import (
     FORBIDDEN_TERMS,
@@ -129,7 +134,7 @@ CHANNELS: dict[str, dict] = {
         "icon": "book",
         "purpose": "Presentar un reclamo directamente ante la municipalidad, gobierno regional o ministerio "
                    "responsable, relacionado con la atención o los servicios de la entidad.",
-        "url": "https://www.gob.pe/",
+        "url": "https://www.gob.pe/23060-presentar-un-reclamo-ante-una-entidad-publica",
         "contact": None,
         "identity": "Requiere identificación.",
         "files": None,
@@ -234,6 +239,119 @@ def catalog() -> dict:
         "requirement_levels": [OBL, REC, CON, OPC],
         "filled_by": {OBRA: "Datos oficiales de la obra (prellenado)", IA: "Redactado por IA, revísalo",
                       CIUDADANO: "Lo completas tú en el formulario oficial", EVIDENCIA: "Tus fotos y documentos"},
+    }
+
+
+# ---------------------------------------------------------------- tipo de campo y opciones (PROPUESTA)
+
+def _opts(*labels):
+    return [{"value": normalize_text(l).replace(" ", "_"), "label": l} for l in labels]
+
+
+MATERIA_OPTIONS = ["Obra paralizada o abandonada", "Retraso en la ejecución de obra", "Presunto sobrecosto en obra pública",
+                   "Deficiencias constructivas", "Otro"]
+DERECHO_OPTIONS = ["Acceso a servicios públicos esenciales", "Libre tránsito", "Integridad y seguridad de las personas",
+                   "Acceso a servicios públicos y libre tránsito", "Otro"]
+
+# input_type: text | textarea | choice | date | email | phone | file
+FIELD_META: dict[str, dict] = {
+    "tipo_denunciante": {"input_type": "choice", "options": _opts("Persona natural", "Persona jurídica"),
+                         "suggested": "Persona natural"},
+    "tipo_persona": {"input_type": "choice", "options": _opts("Persona natural", "Persona jurídica"),
+                     "suggested": "Persona natural"},
+    "tipo_documento": {"input_type": "choice", "options": _opts("DNI", "Carné de extranjería", "Pasaporte"),
+                       "suggested": "DNI"},
+    "tipo_denuncia": {"input_type": "choice", "options": _opts("Con reserva de identidad", "Anónima"),
+                      "suggested": "Con reserva de identidad",
+                      "hint": "Con reserva de identidad la entidad puede contactarte sin revelar quién eres; "
+                              "la anónima no pide tus datos, pero no podrás hacer seguimiento."},
+    "reserva_identidad": {"input_type": "choice", "options": _opts("Sí", "No"), "suggested": None},
+    "materia": {"input_type": "choice", "options": _opts(*MATERIA_OPTIONS)},
+    "derecho_afectado": {"input_type": "choice", "options": _opts(*DERECHO_OPTIONS)},
+    "fecha_hechos": {"input_type": "date"},
+    "descripcion": {"input_type": "textarea"},
+    "pedido": {"input_type": "textarea"},
+    "gestiones_previas": {"input_type": "textarea"},
+    "correo": {"input_type": "email"},
+    "telefono": {"input_type": "phone"},
+    "celular": {"input_type": "phone"},
+    "evidencias": {"input_type": "file"},
+    "fotos": {"input_type": "file"},
+    "video": {"input_type": "file"},
+    "cargo_denuncia_previa": {"input_type": "file"},
+    "captura_infobras": {"input_type": "text"},
+}
+
+
+# ---------------------------------------------------------------- enlace de la entidad en gob.pe
+
+GOBPE_SEARCH = "https://www.gob.pe/busquedas.json"
+_ENTITY_CACHE: dict[str, tuple[float, str | None]] = {}
+_ENTITY_LOCK = threading.Lock()
+ENTITY_CACHE_TTL = 7 * 24 * 3600
+
+
+def _entity_key(name: str) -> str:
+    key = normalize_text(name.split(" - ")[0])
+    key = re.sub(r"[^a-z0-9 ]+", " ", key)
+    key = re.sub(r"\b(s a c?|sac|sa|lima)\s*$", "", key.strip())  # "COMAS-LIMA", "S.A."
+    return re.sub(r"\s+", " ", key).strip()
+
+
+def _same_entity(a: str, b: str) -> bool:
+    return a == b or (min(len(a), len(b)) >= 15 and (a.startswith(b) or b.startswith(a)))
+
+
+_LAST_GOBPE = [0.0]
+
+
+def resolve_entity_url(entity: str | None) -> str | None:
+    """Página oficial de la entidad en gob.pe (p. ej. https://www.gob.pe/munichorrillos), o None."""
+    if not entity or not get_settings().entity_lookup_enabled:
+        return None
+    key = _entity_key(entity)
+    with _ENTITY_LOCK:
+        hit = _ENTITY_CACHE.get(key)
+        if hit and time.time() - hit[0] < ENTITY_CACHE_TTL:
+            return hit[1]
+    url = None
+    results = None
+    for attempt in range(2):
+        with _ENTITY_LOCK:  # consultas espaciadas: gob.pe rechaza ráfagas
+            wait = 1.0 - (time.monotonic() - _LAST_GOBPE[0])
+            if wait > 0:
+                time.sleep(wait)
+            _LAST_GOBPE[0] = time.monotonic()
+        try:
+            with httpx.Client(timeout=6.0, headers={"User-Agent": "ObraCheck/0.3 (+hackathon)"}) as client:
+                resp = client.get(GOBPE_SEARCH, params={"term": entity})
+                resp.raise_for_status()
+                results = resp.json()["data"]["attributes"]["results"] or []
+            break
+        except Exception as exc:  # sin enlace no se bloquea el asistente
+            logger.info("gob.pe no resolvió la entidad (intento %s): %s", attempt + 1, type(exc).__name__)
+    if results is None:
+        return None
+    for r in results:
+        if (r or {}).get("searchable_type") != "Institution":
+            continue
+        m = re.search(r'href="(/[^"]+)"[^>]*>([^<]+)<', r.get("url") or "")
+        if m and _same_entity(_entity_key(m.group(2)), key):
+            url = "https://www.gob.pe" + m.group(1)
+            break
+    with _ENTITY_LOCK:
+        _ENTITY_CACHE[key] = (time.time(), url)
+    return url
+
+
+def entity_links(entity: str | None) -> dict:
+    from urllib.parse import quote
+    term = quote(entity or "")
+    return {
+        "name": entity,
+        "gob_pe_url": resolve_entity_url(entity),
+        "search_url": f"https://www.gob.pe/busquedas?term={term}" if entity else None,
+        "complaint_book_search_url": f"https://www.gob.pe/busquedas?term={quote('libro de reclamaciones ' + (entity or ''))}",
     }
 
 
@@ -502,22 +620,44 @@ def build_assistant(db: Session, work: Work, *, channel_id: str | None, situatio
 
     fields, missing = [], []
     for f in channel["fields"]:
+        meta = FIELD_META.get(f["key"], {})
+        input_type = meta.get("input_type", "text")
         val = None if f["filled_by"] == CIUDADANO else values.get(f["key"])
         if f["filled_by"] == EVIDENCIA and not evidences:
             val = None
-        item = {**f, "value": val}
+        options = meta.get("options")
+        if input_type == "choice":
+            # En opción múltiple la propuesta es una de las opciones (la sugerida o la derivada de la obra).
+            suggested = val if val is not None else meta.get("suggested")
+            val = suggested if any(o["label"] == suggested for o in options) else None
+        item = {**f, "input_type": input_type, "options": options, "value": val,
+                "status": "propuesta" if val not in (None, "") else "pendiente",
+                "hint": meta.get("hint") or f.get("hint")}
         fields.append(item)
         if f["requirement"] == OBL and val in (None, ""):
             missing.append(f["key"])
+    entity = entity_links(work.entity)
+    if cid == "libro_reclamaciones" and entity["gob_pe_url"]:
+        official_url = entity["gob_pe_url"]
+    else:
+        official_url = channel["url"]
 
     ev_files = [{"id": e.id, "captured_at": e.captured_at.isoformat() if e.captured_at else None} for e in evidences]
+    proposal = {
+        "title": "PROPUESTA — verifica cada dato antes de presentarlo",
+        "notice": "Esta es una propuesta generada con datos oficiales e IA. Puede contener errores: corrobora cada "
+                  "campo con la obra y con el formulario oficial antes de copiarlo.",
+        "copy_text": proposal_text(channel, official_url, entity, fields),
+    }
     return {
         "work_id": work.id,
         "prompt_version": PROMPT_VERSION,
         "detected_situations": sorted(chosen),
         "recommendations": recs,
-        "channel": {k: channel.get(k) for k in ("id", "name", "short_name", "icon", "purpose", "url", "contact",
-                                                "identity", "files", "whatsapp")},
+        "channel": {**{k: channel.get(k) for k in ("id", "name", "short_name", "icon", "purpose", "url", "contact",
+                                                   "identity", "files", "whatsapp")}, "official_url": official_url},
+        "entity": entity,
+        "proposal": proposal,
         "fields": fields,
         "missing_required": missing,
         "evidences": ev_files,
@@ -527,3 +667,30 @@ def build_assistant(db: Session, work: Work, *, channel_id: str | None, situatio
         "disclaimer": "ObraCheck no presenta la denuncia por ti. Revisa los datos, complétalos y preséntalos en la "
                       "plataforma oficial. Los datos personales no se envían ni se guardan en ObraCheck.",
     }
+
+
+def proposal_text(channel: dict, official_url: str | None, entity: dict, fields: list[dict]) -> str:
+    """Bloque listo para copiar y pegar, marcado como PROPUESTA."""
+    lines = [
+        "PROPUESTA (verificar antes de presentar)",
+        f"Canal: {channel['name']}",
+    ]
+    if official_url:
+        lines.append(f"Formulario oficial: {official_url}")
+    if entity.get("gob_pe_url"):
+        lines.append(f"Entidad en gob.pe: {entity['gob_pe_url']}")
+    lines.append("")
+    for i, f in enumerate(fields, 1):
+        tag = {"obligatorio": "obligatorio", "recomendado": "recomendado", "condicional": "condicional",
+               "opcional": "opcional"}[f["requirement"]]
+        if f["input_type"] == "choice":
+            opts = " / ".join(o["label"] for o in f["options"])
+            chosen = f["value"] or "[elige]"
+            lines.append(f"{i}. {f['label']} ({tag}): {chosen}   [opciones: {opts}]")
+        elif f["input_type"] == "file":
+            lines.append(f"{i}. {f['label']} ({tag}): {f['value'] or '[adjuntar]'}")
+        elif f["filled_by"] == CIUDADANO:
+            lines.append(f"{i}. {f['label']} ({tag}): [completar]")
+        else:
+            lines.append(f"{i}. {f['label']} ({tag}): {f['value'] or '[completar]'}")
+    return "\n".join(lines)

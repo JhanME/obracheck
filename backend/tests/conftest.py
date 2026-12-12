@@ -18,6 +18,7 @@ os.environ["GEMMA_API_KEY"] = ""
 os.environ["GEMMA_SIMULATED"] = "true"
 os.environ["ALLOW_USER_HEADER"] = "true"  # T12 prueba con X-User-Id
 os.environ["MEDIA_FETCH_IMAGES"] = "false"  # nunca descargar páginas reales en pruebas
+os.environ["ENTITY_LOOKUP_ENABLED"] = "false"  # nunca descargar páginas reales en pruebas
 os.environ["MEDIA_SEARCH_ENABLED"] = "false"  # sin red en pruebas; test_media lo activa con proveedores falsos
 os.environ["SOCIAL_SEARCH_ENABLED"] = "false"
 os.environ["BRAVE_API_KEY"] = ""
