@@ -747,6 +747,7 @@ def run_media_search(db: Session, work_id: str) -> MediaSearch:
                 ))
         ms.status = "done"
         ms.searched_at = now
+        ms.algo_version = SEARCH_ALGO_VERSION
         ms.error = None
     except Exception as exc:
         logger.warning("Búsqueda en medios falló para %s", work_id, exc_info=True)
@@ -765,11 +766,17 @@ def _aware(dt: datetime | None) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+# Subir al cambiar cómo se busca o qué se guarda: las búsquedas en caché se rehacen una vez.
+SEARCH_ALGO_VERSION = "2026-12-12b"
+
+
 def needs_refresh(ms: MediaSearch | None, now: datetime | None = None, current_queries: list[str] | None = None) -> bool:
     """`current_queries`: consultas que se harían hoy; si cambiaron (mejoras del buscador), se repite la búsqueda."""
     settings = get_settings()
     now = now or utcnow()
     if ms is None:
+        return True
+    if ms.status == "done" and ms.algo_version != SEARCH_ALGO_VERSION:
         return True
     if ms.status == "done" and current_queries is not None and list(ms.queries or []) != list(current_queries):
         return True

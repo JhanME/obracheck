@@ -232,7 +232,8 @@ def test_place_prefix_synonyms_and_type_conflict():
     assert ranked[0][1] >= 7 and ranked[0][3]  # relevancia alta
 
     from app.models import utcnow
-    ms = MediaSearch(work_id="w", status="done", searched_at=utcnow(), queries=['"complejo deportivo" Chorrillos obra'])
+    from app.services.media import SEARCH_ALGO_VERSION
+    ms = MediaSearch(work_id="w", status="done", searched_at=utcnow(), algo_version=SEARCH_ALGO_VERSION, queries=['"complejo deportivo" Chorrillos obra'])
     assert needs_refresh(ms, current_queries=t.queries)
     ms.queries = t.queries
     assert not needs_refresh(ms, current_queries=t.queries)
@@ -280,3 +281,12 @@ def test_collect_merges_google_and_bing_duplicates():
             ]
     [item] = _collect(P(), ["q"])
     assert item.article_url == "https://americatv.com.pe/n1" and item.snippet == "Resumen"
+
+
+def test_old_algo_version_forces_refresh():
+    from app.models import MediaSearch, utcnow
+    from app.services.media import SEARCH_ALGO_VERSION, needs_refresh
+    ms = MediaSearch(work_id="w", status="done", searched_at=utcnow(), queries=["q"], algo_version=None)
+    assert needs_refresh(ms, current_queries=["q"])
+    ms.algo_version = SEARCH_ALGO_VERSION
+    assert not needs_refresh(ms, current_queries=["q"])

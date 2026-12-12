@@ -338,6 +338,7 @@ class MediaSearch(Base):
     status: Mapped[str] = mapped_column(String(16), default="pending")  # pending|running|done|failed
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     searched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    algo_version: Mapped[str | None] = mapped_column(String(16), nullable=True)
     queries: Mapped[list] = mapped_column(JSON, default=list)
     social_checked: Mapped[bool] = mapped_column(Boolean, default=False)
     social_reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
