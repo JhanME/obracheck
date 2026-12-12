@@ -193,6 +193,14 @@ def _collect_numbers(value, years: set[int], pcts: set[float]) -> None:
             pcts.add(round(float(p.replace(",", ".")), 1))
 
 
+def unwrap_json(raw: str | dict | list):
+    """Parsea la salida del modelo; Gemma a veces envuelve el objeto en una lista de un elemento."""
+    data = json.loads(raw) if isinstance(raw, str) else raw
+    if isinstance(data, list) and len(data) == 1 and isinstance(data[0], dict):
+        data = data[0]
+    return data
+
+
 def validation_rules(ctx: dict) -> dict:
     years: set[int] = set()
     pcts: set[float] = set()
@@ -211,8 +219,7 @@ def validation_rules(ctx: dict) -> dict:
 def validate_explanation(raw: str | dict, rules: dict) -> tuple[ExplanationOutput | None, str | None]:
     """Devuelve (explicación, None) o (None, motivo_de_rechazo)."""
     try:
-        data = json.loads(raw) if isinstance(raw, str) else raw
-        out = ExplanationOutput.model_validate(data)
+        out = ExplanationOutput.model_validate(unwrap_json(raw))
     except (ValueError, ValidationError, TypeError):
         return None, "invalid_json"
     out.summary = out.summary.strip()[: rules["max_summary_chars"]]

@@ -17,6 +17,7 @@ from app.routers import (
     catalogs,
     evidence,
     explain,
+    report_assistant,
     health,
     media,
     notifications,
@@ -102,4 +103,5 @@ app.include_router(subscriptions.router, prefix=API_PREFIX)
 app.include_router(evidence.router, prefix=API_PREFIX)
 app.include_router(notifications.router, prefix=API_PREFIX)
 app.include_router(reports.router, prefix=API_PREFIX)
+app.include_router(report_assistant.router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)

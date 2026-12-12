@@ -562,6 +562,46 @@ redes sociales. Asíncrono con caché de 24 h: la primera llamada devuelve `stat
   (título, medio, fecha) oculta tras **"Ver más (N)"**. Fuentes: Google News RSS + Bing News RSS.
 - `ai_checked: true` cuando Gemma confirmó qué titulares se refieren a esta obra.
 
+#### Asistente de denuncias (v0.3) — fuente: `docs/obracheck_denuncias.pdf`
+La IA recomienda **a qué canal acudir** y **prellena los campos** del formulario de ese canal. ObraCheck **no presenta**
+la denuncia: el ciudadano revisa, completa y la presenta en la plataforma oficial.
+
+`GET /catalogs/report-channels` 🌐 → `{ channels[], situations[], requirement_levels[], filled_by{} }`. Canales:
+`contraloria`, `defensoria`, `pcm`, `libro_reclamaciones`, `medios`. Cada canal: `name`, `short_name`, `icon`
+(`shield|people|bank|book|megaphone`), `purpose`, `url` (formulario oficial; `null` en medios), `contact`, `identity`,
+`files` (tipos/límites), `whatsapp[]` (solo medios) y `fields[]`:
+`{ key, label, requirement: obligatorio|recomendado|condicional|opcional, filled_by: obra|ia|ciudadano|evidencia, hint, min_chars?, max_chars? }`.
+`situations[]`: chips que puede marcar el ciudadano (`paralizada`, `retraso`, `sobrecosto`, `mala_calidad`, `riesgo`,
+`afecta_servicio`, `transito`, `corrupcion`, `mala_atencion`, `sin_respuesta`).
+
+`POST /works/{id}/report-assistant` 🔒
+```json
+{ "channel_id": null, "situations": ["paralizada"], "description": "Relato del ciudadano (máx. 2000, SIN datos personales)",
+  "evidence_ids": ["ev_..."] }
+```
+Respuesta (no se guarda nada; tarda ~8–12 s con Gemma):
+```json
+{ "work_id": "w_...", "detected_situations": ["paralizada", "sin_respuesta"],
+  "recommendations": [ { "channel_id": "contraloria", "short_name": "Contraloría", "score": 6, "recommended": true,
+                         "reasons": ["La obra figura como paralizada en las fuentes oficiales.", "..."] }, "..." ],
+  "channel": { "id": "contraloria", "name": "...", "url": "https://denunciaweb2.contraloria.gob.pe/FormularioVirtual/", "...": "..." },
+  "fields": [ { "key": "dni", "label": "DNI", "requirement": "obligatorio", "filled_by": "ciudadano", "value": null },
+              { "key": "entidad", "label": "Entidad pública involucrada", "requirement": "obligatorio", "filled_by": "obra",
+                "value": "MUNICIPALIDAD DISTRITAL DE CHORRILLOS" },
+              { "key": "descripcion", "label": "Descripción de los presuntos hechos irregulares", "filled_by": "ia",
+                "value": "Presento este reporte...", "max_chars": 3000 } ],
+  "missing_required": ["tipo_denunciante", "dni", "nombres", "correo"],
+  "draft_engine": "server", "fallback_reason": null, "sources": [...], "disclaimer": "ObraCheck no presenta la denuncia por ti..." }
+```
+- `channel_id: null` ⇒ usa el primer recomendado. `recommended: true` puede marcar más de un canal (empate cercano).
+- Recomendación por **reglas auditables** (estado oficial, plazo vencido, ampliaciones, informes de control + situaciones
+  marcadas o detectadas en el relato); `reasons` explica cada punto. La redacción (`filled_by: ia`) la hace Gemma con las
+  mismas reglas que "Explícame" (sin acusaciones; en PCM solo "presuntos"; sin años/porcentajes inventados; límites de
+  caracteres del canal) o, si falla, una plantilla (`draft_engine: "template"`).
+- **Privacidad:** los campos `filled_by: ciudadano` llegan con `value: null`. La app los pide localmente solo para que el
+  usuario los copie; **nunca** se envían al backend.
+- Errores: 404 obra, 422 `channel_id` inválido, 403 evidencia de otro usuario u otra obra.
+
 #### `POST /works/{id}/chat` 🔒 (P2)
 ```json
 // request
