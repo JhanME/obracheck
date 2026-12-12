@@ -1,0 +1,23 @@
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.swp
+
+# Secretos (nunca subir)
+.env
+.env.*
+!.env.example
+*.pem
+*service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# Python (backend)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
