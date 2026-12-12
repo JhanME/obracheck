@@ -129,3 +129,23 @@ def test_server_model_retries_then_falls_back(client, work_id, monkeypatch):
 def test_not_found(client):
     assert client.get("/api/v1/works/w_nada/explain-context").status_code == 404
     assert client.post("/api/v1/works/w_nada/explain").status_code == 404
+
+
+def test_post_gemma_retries_overload(monkeypatch):
+    import httpx
+    from app.services import gemma
+
+    monkeypatch.setattr(gemma.time, "sleep", lambda s: None)
+    codes = iter([503, 429, 200])
+
+    def handler(request):
+        assert "key=" not in str(request.url) and request.headers["x-goog-api-key"] == "k"
+        code = next(codes)
+        return httpx.Response(code, json={"ok": True} if code == 200 else {"error": {}})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        assert gemma.post_gemma(c, "https://x/models/m:generateContent", "k", {}) == {"ok": True}
+    codes = iter([503, 503, 503])
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        with pytest.raises(httpx.HTTPStatusError):
+            gemma.post_gemma(c, "https://x/models/m:generateContent", "k", {})

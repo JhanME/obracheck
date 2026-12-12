@@ -1,5 +1,7 @@
 import base64
 import json
+import logging
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -226,13 +228,29 @@ def _call_gemma_api(
     }
 
     with httpx.Client(timeout=get_settings().gemma_timeout_s) as client:
-        resp = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
-        resp.raise_for_status()
-        data = resp.json()
+        data = post_gemma(client, url, api_key, payload)
 
     raw_text = response_text(data)
     parsed = GemmaAnalysisOutput.model_validate_json(raw_text)
     return parsed, raw_text
+
+
+logger = logging.getLogger(__name__)
+
+RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+
+
+def post_gemma(client: httpx.Client, url: str, api_key: str, payload: dict, retries: int = 2) -> dict:
+    """POST a la API de Gemma reintentando sobrecargas pasajeras (503 "high demand", 429)."""
+    for attempt in range(retries + 1):
+        resp = client.post(url, headers={"x-goog-api-key": api_key}, json=payload)
+        if resp.status_code in RETRYABLE_STATUS and attempt < retries:
+            logger.info("Gemma respondió %s; reintento %s", resp.status_code, attempt + 1)
+            time.sleep(1.5 * (attempt + 1))
+            continue
+        resp.raise_for_status()
+        return resp.json()
+    raise RuntimeError("unreachable")
 
 
 def generation_config() -> dict:
