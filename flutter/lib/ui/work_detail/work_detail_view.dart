@@ -3,17 +3,27 @@ import 'package:provider/provider.dart';
 
 import '../../core/formatters.dart';
 import '../../data/models/work_detail.dart';
-import '../report/report_view.dart';
+import '../report_assistant/report_assistant_view.dart';
 import '../shared/widgets.dart';
 import '../verify/verify_view.dart';
 import 'work_detail_viewmodel.dart';
+import 'work_media_section.dart';
+import 'explain_section.dart';
+import 'explain_viewmodel.dart';
+import 'work_media_viewmodel.dart';
 
 class WorkDetailView extends StatelessWidget {
   const WorkDetailView({super.key});
 
   static Route<void> route(String workId) => MaterialPageRoute(
-        builder: (_) => ChangeNotifierProvider(
-          create: (c) => WorkDetailViewModel(c.read(), c.read(), workId)..load(),
+        builder: (_) => MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (c) => WorkDetailViewModel(c.read(), c.read(), workId)..load()),
+            // La búsqueda en medios corre en paralelo y no bloquea la ficha.
+            ChangeNotifierProvider(create: (c) => WorkMediaViewModel(c.read(), workId)..load()),
+            // Al abrir la ficha se guarda su contexto para explicarla sin conexión.
+            ChangeNotifierProvider(create: (c) => ExplainViewModel(c.read(), c.read(), workId)..prefetch()),
+          ],
           child: const WorkDetailView(),
         ),
       );
@@ -92,6 +102,10 @@ class WorkDetailView extends StatelessWidget {
           ]),
         ),
         for (final n in d.dataNotes) NoticeBanner(n, icon: Icons.warning_amber),
+        if (d.locationNote != null)
+          NoticeBanner(d.locationNote!, icon: Icons.info_outline)
+        else if (w.isApproximate)
+          const NoticeBanner('Ubicación aproximada: corresponde al punto de la inversión.', icon: Icons.info_outline),
         if (!w.hasValidLocation)
           const NoticeBanner('La ubicación de esta obra está en verificación; por eso no aparece en el mapa.',
               icon: Icons.location_off),
@@ -116,6 +130,8 @@ class WorkDetailView extends StatelessWidget {
         SectionCard(title: 'Presupuesto y plazos', icon: Icons.payments_outlined, children: [
           InfoRow('Presupuesto inicial', Fmt.money(s?.budgetInitial)),
           InfoRow('Presupuesto vigente', Fmt.money(s?.budgetCurrent)),
+          // "Monto de obra" de INFOBRAS: no es presupuesto (spec v0.3).
+          if (d.reportedAmount != null) InfoRow('Monto reportado (INFOBRAS)', Fmt.money(d.reportedAmount)),
           InfoRow('Fecha de inicio', Fmt.date(s?.startDate)),
           InfoRow('Fin vigente', Fmt.date(s?.endDate)),
           if (s?.originalEndDate != null) InfoRow('Fin original', Fmt.date(s?.originalEndDate)),
@@ -127,6 +143,23 @@ class WorkDetailView extends StatelessWidget {
                   '${e.reason != null ? ' — ${e.reason}' : ''}'),
             ),
         ]),
+        if (!d.details.isEmpty)
+          SectionCard(title: 'Más información', icon: Icons.info_outline, children: [
+            if (d.details.workType != null) InfoRow('Tipo de obra', d.details.workType!),
+            if (d.details.modality != null) InfoRow('Modalidad', d.details.modality!),
+            if (d.details.contractor != null) InfoRow('Contratista', d.details.contractor!),
+            if (d.details.codigoInfobras != null) InfoRow('Código INFOBRAS', d.details.codigoInfobras!),
+            if (d.details.districts.isNotEmpty) InfoRow('Distritos', d.details.districts.join(', ')),
+            if (d.details.sourceUrl != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Ver ficha en INFOBRAS'),
+                  onPressed: () => openUrl(d.details.sourceUrl!),
+                ),
+              ),
+          ]),
         if (d.incidents.isNotEmpty)
           SectionCard(title: 'Incidencias', icon: Icons.event_note, children: [
             for (final i in d.incidents)
@@ -148,6 +181,7 @@ class WorkDetailView extends StatelessWidget {
                 onTap: r.url == null ? null : () => openUrl(r.url!),
               ),
           ]),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: ExplainSection()),
         if (d.documents.isNotEmpty)
           SectionCard(title: 'Documentos', icon: Icons.description_outlined, children: [
             for (final doc in d.documents)
@@ -160,15 +194,18 @@ class WorkDetailView extends StatelessWidget {
               ),
           ]),
         SectionCard(title: 'Fuentes', icon: Icons.fact_check_outlined, children: [SourcesList(d.sources)]),
-        if (vm.canReport)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.edit_document),
-              label: const Text('Preparar reporte'),
-              onPressed: () => Navigator.push(context, ReportView.route(workId: w.id)),
-            ),
+        const WorkMediaSection(),
+        // Asistente de denuncias: recomienda el canal y prepara una PROPUESTA.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: OutlinedButton.icon(
+            key: const Key('report_assistant_button'),
+            icon: const Icon(Icons.campaign_outlined),
+            label: const Text('Reportar o denunciar'),
+            onPressed: () =>
+                Navigator.push(context, ReportAssistantView.route(workId: w.id, workName: w.name)),
           ),
+        ),
       ],
     );
   }

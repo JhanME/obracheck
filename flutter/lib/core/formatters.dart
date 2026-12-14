@@ -27,6 +27,19 @@ class Fmt {
   static String instant(DateTime? d) =>
       d == null ? noData : _dateTime.format(toLima(d));
 
+  /// "hace 3 meses", "hace 2 días", "hoy".
+  static String relative(DateTime? d, {DateTime? now}) {
+    if (d == null) return 'Sin fecha';
+    final diff = (now ?? DateTime.now()).toUtc().difference(d.toUtc());
+    if (diff.isNegative || diff.inHours < 24) return 'hoy';
+    String n(int v, String one, String many) => 'hace $v ${v == 1 ? one : many}';
+    final days = diff.inDays;
+    if (days < 7) return n(days, 'día', 'días');
+    if (days < 30) return n(days ~/ 7, 'semana', 'semanas');
+    if (days < 365) return n(days ~/ 30, 'mes', 'meses');
+    return n(days ~/ 365, 'año', 'años');
+  }
+
   static String text(String? s) => (s == null || s.trim().isEmpty) ? noData : s;
 
   static String distance(double? km) {

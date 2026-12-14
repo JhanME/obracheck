@@ -34,13 +34,14 @@ class ApiClient {
   /// Demo sin login: el backend asume un único usuario demo.
   Map<String, String> get _headers => {'Accept': 'application/json'};
 
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
-      _send(() => _http.get(_uri(path, query), headers: _headers));
+  Future<dynamic> get(String path, {Map<String, dynamic>? query, Duration? timeout}) =>
+      _send(() => _http.get(_uri(path, query), headers: _headers), timeout: timeout);
 
-  Future<dynamic> post(String path, [Object? body]) => _send(() => _http.post(
-      _uri(path),
-      headers: {..._headers, 'Content-Type': 'application/json'},
-      body: body == null ? null : jsonEncode(body)));
+  Future<dynamic> post(String path, [Object? body, Duration? timeout]) => _send(
+      () => _http.post(_uri(path),
+          headers: {..._headers, 'Content-Type': 'application/json'},
+          body: body == null ? null : jsonEncode(body)),
+      timeout: timeout);
 
   Future<dynamic> put(String path, Object body) => _send(() => _http.put(
       _uri(path),
@@ -70,10 +71,10 @@ class ApiClient {
     });
   }
 
-  Future<dynamic> _send(Future<http.Response> Function() call) async {
+  Future<dynamic> _send(Future<http.Response> Function() call, {Duration? timeout}) async {
     final http.Response res;
     try {
-      res = await call().timeout(_timeout);
+      res = await call().timeout(timeout ?? _timeout);
     } catch (_) {
       throw ApiException(0, 'network_error',
           'No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.');

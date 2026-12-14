@@ -1,20 +1,45 @@
+import 'package:latlong2/latlong.dart';
+
 import '../models/work.dart';
 import '../models/work_detail.dart';
+import '../models/work_results.dart';
 import '../services/api_client.dart';
 
 class WorkQuery {
-  const WorkQuery({this.q, this.districts = const {}, this.statuses = const {}});
+  const WorkQuery({
+    this.q,
+    this.districts = const {},
+    this.statuses = const {},
+    this.near,
+    this.radiusKm,
+    this.sortByDistance = false,
+  });
   final String? q;
   final Set<String> districts;
   final Set<WorkStatus> statuses;
+  final LatLng? near;
+  final double? radiusKm;
+  final bool sortByDistance;
+
+  Map<String, dynamic> toParams() => {
+        'q': (q == null || q!.trim().isEmpty) ? null : q!.trim(),
+        'district': districts.isEmpty ? null : districts,
+        'status': statuses.isEmpty ? null : statuses.map((s) => s.code),
+        'lat': near?.latitude,
+        'lon': near?.longitude,
+        'radius_km': near == null ? null : radiusKm,
+        'sort': sortByDistance && near != null ? 'distance' : null,
+      };
 }
 
+/// El dataset de Lima tiene ~6 000 obras: nunca se descargan todas.
+/// Mapa → por área visible; lista y buscadores → paginado en el servidor.
 abstract class WorkRepository {
-  /// Todas las obras que cumplen el filtro (incluye las sin ubicación válida;
-  /// el ViewModel decide qué va al mapa).
-  Future<List<Work>> getWorks([WorkQuery query = const WorkQuery()]);
+  Future<MapWorks> getMapWorks({GeoBounds? bbox, WorkQuery query = const WorkQuery()});
+  Future<WorkPage> searchWorks(WorkQuery query, {int limit = 30, String? cursor});
   Future<WorkDetail> getWorkDetail(String id);
-  Future<List<String>> getDistricts();
+  Future<List<District>> getDistricts();
+  Future<List<Work>> getFollowedWorks();
 }
 
 class ApiWorkRepository implements WorkRepository {
@@ -22,36 +47,39 @@ class ApiWorkRepository implements WorkRepository {
   final ApiClient _api;
 
   @override
-  Future<List<Work>> getWorks([WorkQuery query = const WorkQuery()]) async {
-    final out = <Work>[];
-    String? cursor;
-    do {
-      final res = await _api.get('/works', query: {
-        'q': (query.q?.isEmpty ?? true) ? null : query.q,
-        'district': query.districts.isEmpty ? null : query.districts,
-        'status': query.statuses.isEmpty
-            ? null
-            : query.statuses.map((s) => s.code),
-        'limit': 200,
-        'cursor': cursor,
-      });
-      final items = res is Map ? res['items'] : res;
-      out.addAll((items as List)
-          .map((e) => Work.fromJson(Map<String, dynamic>.from(e))));
-      cursor = res is Map ? res['next_cursor']?.toString() : null;
-    } while (cursor != null && out.length < 5000);
-    return out;
+  Future<MapWorks> getMapWorks({GeoBounds? bbox, WorkQuery query = const WorkQuery()}) async {
+    final res = await _api.get('/works/map', query: {
+      ...query.toParams(),
+      'bbox': bbox?.toQuery(),
+    });
+    return MapWorks.fromJson(Map<String, dynamic>.from(res as Map));
   }
+
+  @override
+  Future<WorkPage> searchWorks(WorkQuery query, {int limit = 30, String? cursor}) async =>
+      WorkPage.fromJson(await _api.get('/works', query: {
+        ...query.toParams(),
+        'limit': limit,
+        'cursor': cursor,
+      }));
 
   @override
   Future<WorkDetail> getWorkDetail(String id) async =>
       WorkDetail.fromJson(Map<String, dynamic>.from(await _api.get('/works/$id')));
 
   @override
-  Future<List<String>> getDistricts() async {
+  Future<List<District>> getDistricts() async {
     final res = await _api.get('/catalogs/districts');
     final items = (res is Map ? res['items'] : res) as List;
-    return items.map((e) => e is Map ? e['name'].toString() : e.toString()).toList()
-      ..sort();
+    return items
+        .map((e) => e is Map
+            ? District.fromJson(Map<String, dynamic>.from(e))
+            : District(name: e.toString()))
+        .toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
   }
+
+  @override
+  Future<List<Work>> getFollowedWorks() async =>
+      WorkPage.fromJson(await _api.get('/me/followed-works')).items;
 }

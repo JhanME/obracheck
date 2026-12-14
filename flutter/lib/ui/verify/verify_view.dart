@@ -9,6 +9,7 @@ import '../../core/formatters.dart';
 import '../../data/models/work.dart';
 import '../shared/widgets.dart';
 import 'analysis_result_panel.dart';
+import '../../data/services/evidence_queue.dart';
 import 'verify_viewmodel.dart';
 
 class VerifyView extends StatelessWidget {
@@ -38,6 +39,7 @@ class VerifyView extends StatelessWidget {
             onNewVerification: () => vm.reset(keepWork: false),
           ),
         VerifyPhase.failed => ErrorView(message: vm.error ?? 'Ocurrió un error.', onRetry: vm.retry),
+        VerifyPhase.queued => _QueuedView(onNew: () => vm.reset(keepWork: false)),
         VerifyPhase.editing => const _VerifyForm(),
       },
     );
@@ -54,6 +56,7 @@ class _VerifyForm extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
       children: [
+        const _PendingQueueBanner(),
         const NoticeBanner(
             'Toma la foto desde un lugar público. No ingreses a la obra ni fotografíes rostros o placas.',
             icon: Icons.shield_outlined),
@@ -191,14 +194,10 @@ class _WorkPicker extends StatefulWidget {
 }
 
 class _WorkPickerState extends State<_WorkPicker> {
-  String _q = '';
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<VerifyViewModel>();
-    final list = vm.works
-        .where((w) => '${w.name} ${w.cui ?? ''} ${w.district ?? ''}'.toLowerCase().contains(_q.toLowerCase()))
-        .toList();
+    final list = vm.works;
     return SizedBox(
       height: MediaQuery.sizeOf(context).height * 0.75,
       child: Column(children: [
@@ -206,9 +205,11 @@ class _WorkPickerState extends State<_WorkPicker> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             autofocus: true,
-            onChanged: (v) => setState(() => _q = v),
+            onChanged: vm.searchWorks,
             decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search), hintText: 'Buscar obra', border: OutlineInputBorder()),
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Buscar obra por nombre, CUI o distrito',
+                border: OutlineInputBorder()),
           ),
         ),
         const SizedBox(height: 8),
@@ -226,6 +227,66 @@ class _WorkPickerState extends State<_WorkPicker> {
                 ),
         ),
       ]),
+    );
+  }
+}
+
+/// Verificación guardada sin conexión.
+class _QueuedView extends StatelessWidget {
+  const _QueuedView({required this.onNew});
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.cloud_upload_outlined, size: 56),
+          const SizedBox(height: 12),
+          Text('Pendiente de envío', key: const Key('queued_title'), style: t.titleLarge),
+          const SizedBox(height: 8),
+          const Text(
+            'No hay conexión. Guardamos tu foto, observaciones y ubicación en el teléfono. '
+            'Se enviarán y analizarán automáticamente cuando vuelvas a tener internet.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+          FilledButton(onPressed: onNew, child: const Text('Nueva verificación')),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Verificaciones en cola, visibles en el formulario.
+class _PendingQueueBanner extends StatelessWidget {
+  const _PendingQueueBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final queue = context.watch<EvidenceQueue?>();
+    if (queue == null || queue.pending.isEmpty) return const SizedBox.shrink();
+    final n = queue.pending.length;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: ListTile(
+        leading: queue.sending
+            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.schedule_send_outlined),
+        title: Text(n == 1 ? '1 verificación pendiente de envío' : '$n verificaciones pendientes de envío'),
+        subtitle: Text(queue.sending
+            ? 'Enviando…'
+            : 'Se enviarán solas al recuperar la conexión.'),
+        trailing: queue.sending
+            ? null
+            : IconButton(
+                tooltip: 'Enviar ahora',
+                icon: const Icon(Icons.refresh),
+                onPressed: queue.flush,
+              ),
+      ),
     );
   }
 }

@@ -50,6 +50,7 @@ Map<String, dynamic> _w(
   String? start,
   String? end,
   String? originalEnd,
+  String? locationSource = 'investment',
 }) =>
     {
       'id': id,
@@ -70,6 +71,7 @@ Map<String, dynamic> _w(
       'end_date': end,
       'original_end_date': originalEnd,
       'last_updated_at': '2026-12-10T05:00:00Z',
+      'location_source': geo == 'invalid' ? null : locationSource,
     };
 
 final sampleWorks = <Map<String, dynamic>>[
@@ -114,7 +116,7 @@ final sampleWorks = <Map<String, dynamic>>[
       cui: '2486655', entity: 'Municipalidad Metropolitana de Lima',
       planned: 90, actual: 88, financial: 85,
       budgetInitial: 5600000, budgetCurrent: 6100000,
-      start: '2025-11-01', end: '2027-01-10'),
+      start: '2025-11-01', end: '2027-01-10', locationSource: 'work'),
   _w('w_009', 'Construcción de muro de contención en Morro Solar', 'Chorrillos',
       -12.1771, -77.0291, 'en_ejecucion',
       cui: '2510333', planned: 40, actual: 22, financial: 35,
@@ -125,6 +127,12 @@ final sampleWorks = <Map<String, dynamic>>[
       cui: '2522190', planned: 25, actual: 28, financial: 20,
       budgetInitial: 450000, budgetCurrent: 450000,
       start: '2026-10-01', end: '2027-02-28'),
+  // Misma inversión que w_001: comparte el punto (marcadores agrupados).
+  _w('w_013', 'Mejoramiento de bermas centrales en la Av. Próceres', 'San Juan de Lurigancho',
+      -11.9852, -77.0031, 'en_ejecucion',
+      cui: '2456789', planned: 45, actual: 40, financial: 38,
+      budgetInitial: 980000, budgetCurrent: 980000,
+      start: '2026-05-01', end: '2027-02-28'),
   // Coordenada inválida (0,0): no debe aparecer en el mapa (T02).
   _w('w_011', 'Pavimentación del Jr. Las Magnolias', 'Independencia',
       0, 0, 'en_ejecucion', geo: 'invalid',
@@ -143,6 +151,17 @@ final sampleWorks = <Map<String, dynamic>>[
 final sampleDetailExtras = <String, Map<String, dynamic>>{
   'w_001': {
     'address': 'Av. Próceres de la Independencia cdras. 20-28',
+    'location_note':
+        'Ubicación aproximada: es el punto georreferenciado de la inversión en GeoInvierte (MEF); '
+        'varias obras de la misma inversión comparten este punto.',
+    'reported_amount': 5050000.0,
+    'details': {
+      'codigo_infobras': '128734',
+      'work_type': 'Transportes',
+      'modality': 'Contrata',
+      'contractor': 'CONSORCIO VIAL PRÓCERES (dato de ejemplo)',
+      'source_url': 'https://infobras.contraloria.gob.pe',
+    },
     'extensions': [
       {'days': 59, 'approved_at': '2026-10-15', 'reason': 'Interferencias con redes de agua', 'source_id': 'src_seace'}
     ],

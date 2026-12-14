@@ -1,15 +1,25 @@
 import 'dart:math';
 
+import 'package:latlong2/latlong.dart';
+
 import '../../core/catalogs.dart';
 import '../../core/formatters.dart';
 import '../../core/json.dart';
 import '../models/alert.dart';
+import '../models/explain.dart';
+import '../models/media.dart';
+import '../models/report_assistant.dart';
 import '../models/report.dart';
 import '../models/subscription.dart';
 import '../models/verification.dart';
 import '../models/work.dart';
 import '../models/work_detail.dart';
+import '../models/work_results.dart';
+import '../services/location_service.dart';
 import '../repositories/alert_repository.dart';
+import '../repositories/explain_repository.dart';
+import '../repositories/media_repository.dart';
+import '../repositories/report_assistant_repository.dart';
 import '../repositories/report_repository.dart';
 import '../repositories/subscription_repository.dart';
 import '../repositories/verification_repository.dart';
@@ -39,24 +49,59 @@ class MockWorkRepository implements WorkRepository {
   MockWorkRepository(this._subs);
   final MockSubscriptionRepository _subs;
 
-  @override
-  Future<List<Work>> getWorks([WorkQuery query = const WorkQuery()]) async {
-    await _latency();
+  List<Work> _filter(WorkQuery query) {
     final q = _norm(query.q?.trim() ?? '');
-    return sampleWorks.map(Work.fromJson).where((w) {
+    final near = query.near;
+    final list = <Work>[];
+    for (final raw in sampleWorks) {
+      var w = Work.fromJson(raw);
       if (q.isNotEmpty &&
-          !_norm('${w.name} ${w.cui ?? ''} ${w.entity ?? ''} ${w.district ?? ''}')
-              .contains(q)) {
-        return false;
+          !_norm('${w.name} ${w.cui ?? ''} ${w.entity ?? ''} ${w.district ?? ''}').contains(q)) {
+        continue;
       }
-      if (query.districts.isNotEmpty && !query.districts.contains(w.district)) {
-        return false;
+      if (query.districts.isNotEmpty && !query.districts.contains(w.district)) continue;
+      if (query.statuses.isNotEmpty && !query.statuses.contains(w.status)) continue;
+      if (near != null) {
+        final d = w.point == null ? null : LocationService.distanceKm(near, w.point!);
+        if (query.radiusKm != null && (d == null || d > query.radiusKm!)) continue;
+        w = Work.fromJson({...raw, 'distance_km': d});
       }
-      if (query.statuses.isNotEmpty && !query.statuses.contains(w.status)) {
-        return false;
-      }
-      return true;
-    }).toList();
+      list.add(w);
+    }
+    if (near != null && query.sortByDistance) {
+      list.sort((a, b) => (a.distanceKm ?? double.infinity).compareTo(b.distanceKm ?? double.infinity));
+    }
+    return list;
+  }
+
+  @override
+  Future<MapWorks> getMapWorks({GeoBounds? bbox, WorkQuery query = const WorkQuery()}) async {
+    await _latency(250);
+    final all = _filter(query);
+    final located = all.where((w) => w.hasValidLocation).toList();
+    return MapWorks(
+      items: bbox == null ? located : located.where((w) => bbox.contains(w.lat!, w.lon!)).toList(),
+      excludedUnlocated: all.length - located.length,
+    );
+  }
+
+  @override
+  Future<WorkPage> searchWorks(WorkQuery query, {int limit = 30, String? cursor}) async {
+    await _latency();
+    final all = _filter(query);
+    final start = int.tryParse(cursor ?? '') ?? 0;
+    final end = (start + limit).clamp(0, all.length);
+    return WorkPage(
+      items: all.sublist(start.clamp(0, all.length), end),
+      total: all.length,
+      nextCursor: end < all.length ? '$end' : null,
+    );
+  }
+
+  @override
+  Future<List<Work>> getFollowedWorks() async {
+    final ids = (await _subs.fetch()).workIds;
+    return sampleWorks.where((w) => ids.contains(w['id'])).map(Work.fromJson).toList();
   }
 
   @override
@@ -98,9 +143,24 @@ class MockWorkRepository implements WorkRepository {
   }
 
   @override
-  Future<List<String>> getDistricts() async {
+  Future<List<District>> getDistricts() async {
     await _latency(100);
-    return sampleWorks.map((w) => w['district'] as String).toSet().toList()..sort();
+    final byName = <String, List<Work>>{};
+    for (final w in sampleWorks.map(Work.fromJson)) {
+      byName.putIfAbsent(w.district ?? '', () => []).add(w);
+    }
+    return byName.entries.map((e) {
+      final pts = e.value.map((w) => w.point).whereType<LatLng>().toList();
+      return District(
+        name: e.key,
+        worksCount: e.value.length,
+        center: pts.isEmpty
+            ? null
+            : LatLng(pts.map((p) => p.latitude).reduce((a, b) => a + b) / pts.length,
+                pts.map((p) => p.longitude).reduce((a, b) => a + b) / pts.length),
+      );
+    }).toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
   }
 }
 
@@ -410,4 +470,384 @@ class MockReportRepository implements ReportRepository {
 
   @override
   Uri? pdfUri(String id) => null;
+}
+
+// ---------------------------------------------------------------------------
+
+/// Menciones de EJEMPLO (medios ficticios). Imita la búsqueda asíncrona:
+/// la primera consulta responde `pending` y luego `done`.
+class MockMediaRepository implements MediaRepository {
+  final _readyAt = <String, DateTime>{};
+
+  @override
+  Future<WorkMedia> getWorkMedia(String workId) async {
+    await _latency(250);
+    final ready = _readyAt.putIfAbsent(workId, () => DateTime.now().add(const Duration(seconds: 2)));
+    if (DateTime.now().isBefore(ready)) {
+      return WorkMedia.fromJson({'work_id': workId, 'status': 'running'});
+    }
+    final w = Work.fromJson(_rawWork(workId));
+    final place = w.district ?? 'Lima';
+    final extreme = w.status == WorkStatus.paralizada;
+    return WorkMedia.fromJson({
+      'work_id': workId,
+      'status': 'done',
+      'searched_at': DateTime.now().toUtc().toIso8601String(),
+      'ai_checked': false,
+      'news': workId == 'w_006'
+          ? <Map<String, dynamic>>[]
+          : [
+              {
+                'id': 'md_${workId}_1',
+                'source_type': 'medio',
+                'source_name': 'Diario de ejemplo',
+                'source_domain': 'example.com',
+                'title': '$place: vecinos piden información sobre el avance de la obra (nota de ejemplo)',
+                'url': 'https://example.com/nota-1',
+                'published_at': '2026-11-28T14:00:00Z',
+                'relevance': 'alta',
+                'contains_allegations': false,
+              },
+              {
+                'id': 'md_${workId}_2',
+                'source_type': 'medio',
+                'source_name': 'Canal de TV de ejemplo',
+                'source_domain': 'example.org',
+                'title': 'Obras en $place: reportaje sobre los trabajos en la zona (nota de ejemplo)',
+                'url': 'https://example.org/reportaje',
+                'published_at': '2026-10-03T23:00:00Z',
+                'relevance': 'media',
+                'contains_allegations': false,
+              },
+              {
+                'id': 'md_${workId}_3',
+                'source_type': 'oficial',
+                'source_name': 'gob.pe',
+                'source_domain': 'gob.pe',
+                'title': '${w.entity ?? 'La entidad'} informa sobre la ejecución de la obra (nota de ejemplo)',
+                'url': 'https://www.gob.pe',
+                'published_at': '2026-09-15T15:00:00Z',
+                'relevance': 'alta',
+                'contains_allegations': false,
+              },
+            ],
+      'news_disclaimer':
+          'Notas de medios encontradas automáticamente por coincidencia de nombre y ubicación. '
+              'Pueden no referirse exactamente a esta obra.',
+      'social': extreme
+          ? [
+              {
+                'id': 'md_${workId}_s1',
+                'source_type': 'red_social',
+                'source_name': 'Red social de ejemplo',
+                'source_domain': 'example.net',
+                'title': 'Publicación de un vecino sobre la obra paralizada (ejemplo)',
+                'snippet': 'Denuncian que la obra lleva meses sin trabajos y que hubo irregularidades…',
+                'url': 'https://example.net/post/123',
+                'published_at': null,
+                'relevance': 'alta',
+                'contains_allegations': true,
+                'verified': false,
+              },
+            ]
+          : <Map<String, dynamic>>[],
+      'social_checked': extreme,
+      'social_reason': extreme ? 'La obra figura como paralizada.' : null,
+      'social_disclaimer':
+          'Publicaciones en redes sociales NO verificadas. Pueden contener información falsa o '
+              'imprecisa; no las tomes como hechos.',
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+/// Explicación de EJEMPLO: el servidor responde siempre con plantilla.
+class MockExplainRepository implements ExplainRepository {
+  @override
+  Future<HealthInfo> health() async =>
+      const HealthInfo(explainEngine: 'template', explainPromptVersion: 'explain-v1');
+
+  @override
+  Future<ExplainContext> getContext(String workId) async {
+    await _latency(200);
+    final w = Work.fromJson(_rawWork(workId));
+    final start = asDate(_rawWork(workId)['start_date']);
+    final end = w.endDate;
+    final template = {
+      'summary': 'Obra a cargo de ${w.entity ?? 'la entidad'} en ${w.district ?? 'Lima'}. '
+          'Según las fuentes oficiales, figura como ${w.status.label.toLowerCase()}. '
+          'Su plazo vigente registrado es el ${Fmt.date(end)}.',
+      'key_points': [
+        'Estado: ${w.status.label.toLowerCase()}.',
+        'Inicio: ${Fmt.date(start)}. Plazo vigente: ${Fmt.date(end)}.',
+        'Avance físico: ${Fmt.percent(w.physicalActual)} de ${Fmt.percent(w.physicalPlanned)} programado.',
+      ],
+      'missing_data': [if (w.physicalActual == null) 'Avance físico real', 'Motivo oficial de los cambios'],
+      'what_you_can_do': ['Sigue la obra para recibir alertas.', 'Verifícala con una foto desde un lugar público.'],
+    };
+    return ExplainContext.fromJson({
+      'work_id': workId,
+      'prompt_version': 'explain-v1',
+      'context_hash': 'mock-$workId',
+      'prompt': 'Explica esta obra en JSON (ejemplo).',
+      'context': {
+        'fuentes': [
+          {'id': 'src_mef_12b', 'institucion': 'MEF – Formato 12-B (ejemplo)'},
+          {'id': 'src_infobras', 'institucion': 'INFOBRAS (ejemplo)'},
+        ],
+      },
+      'validation': {
+        'forbidden_terms': ['corrupcion', 'robo', 'delito', 'coima', 'fraude'],
+        'allowed_years': [if (start != null) start.year, if (end != null) end.year, DateTime.now().year],
+        'allowed_percentages': [
+          0.0,
+          100.0,
+          if (w.physicalActual != null) w.physicalActual!,
+          if (w.physicalPlanned != null) w.physicalPlanned!,
+        ],
+        'percentage_tolerance': 1.0,
+        'max_summary_chars': 600,
+        'max_key_points': 5,
+        'max_actions': 3,
+      },
+      'template': template,
+    });
+  }
+
+  @override
+  Future<ServerExplain> explain(String workId, {Duration? timeout}) async {
+    final ctx = await getContext(workId);
+    return ServerExplain(engine: 'template', explanation: ctx.template, fallbackReason: 'mock');
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+/// Asistente de denuncias de EJEMPLO (reglas simplificadas del servidor).
+class MockReportAssistantRepository implements ReportAssistantRepository {
+  int calls = 0;
+
+  /// Lo último que se envió (para comprobar que no viajan datos personales).
+  Map<String, dynamic>? lastRequest;
+
+  static const _situations = [
+    {'code': 'paralizada', 'label': 'La obra está paralizada o abandonada'},
+    {'code': 'retraso', 'label': 'La obra está retrasada'},
+    {'code': 'corrupcion', 'label': 'Sospecho de corrupción o inconducta de funcionarios'},
+    {'code': 'afecta_servicio', 'label': 'Afecta el acceso a agua, salud o educación'},
+    {'code': 'sin_respuesta', 'label': 'Ya reclamé y nadie hace nada'},
+  ];
+
+  static List<Map<String, dynamic>> _opts(List<String> labels) => [
+        for (final l in labels) {'value': l.toLowerCase().replaceAll(' ', '_'), 'label': l},
+      ];
+
+  static final _channels = <String, Map<String, dynamic>>{
+    'contraloria': {
+      'id': 'contraloria',
+      'name': 'Contraloría General de la República (SINAD)',
+      'short_name': 'Contraloría',
+      'icon': 'shield',
+      'purpose': 'Reportar presuntas irregularidades en obras públicas.',
+      'url': 'https://denunciaweb2.contraloria.gob.pe/FormularioVirtual/',
+      'identity': 'Reserva de identidad.',
+      'files': {'types': ['PDF', 'JPG', 'DOCX', 'ZIP'], 'max_total_mb': 20},
+    },
+    'defensoria': {
+      'id': 'defensoria',
+      'name': 'Defensoría del Pueblo',
+      'short_name': 'Defensoría del Pueblo',
+      'icon': 'people',
+      'purpose': 'Proteger tus derechos y el acceso a servicios públicos.',
+      'url': 'https://apps2.defensoria.gob.pe/sidPublic/',
+    },
+    'pcm': {
+      'id': 'pcm',
+      'name': 'Plataforma Digital Única de Denuncias del Ciudadano (PCM)',
+      'short_name': 'PCM',
+      'icon': 'bank',
+      'purpose': 'Denunciar presuntos actos de corrupción o inconducta funcional.',
+      'url': 'https://denuncias.servicios.gob.pe/',
+      'files': {'types': ['PDF', 'JPG', 'PNG', 'MP4'], 'max_file_mb': 10, 'min_files': 3, 'max_files': 5},
+    },
+    'libro_reclamaciones': {
+      'id': 'libro_reclamaciones',
+      'name': 'Libro de Reclamaciones',
+      'short_name': 'Libro de Reclamaciones',
+      'icon': 'book',
+      'purpose': 'Presentar un reclamo directamente ante la entidad.',
+      'url': 'https://www.gob.pe/23060-presentar-un-reclamo-ante-una-entidad-publica',
+    },
+    'medios': {
+      'id': 'medios',
+      'name': 'Medios de comunicación',
+      'short_name': 'Medios de comunicación',
+      'icon': 'megaphone',
+      'purpose': 'Dar visibilidad pública a un problema de tu comunidad.',
+      'url': null,
+      'whatsapp': [
+        {'name': 'RPP – Rotafono', 'number': '999001800'},
+        {'name': 'América Noticias', 'number': '998131696'},
+      ],
+    },
+  };
+
+  @override
+  Future<ReportChannelsCatalog> channels() async => ReportChannelsCatalog.fromJson({
+        'channels': _channels.values.toList(),
+        'situations': _situations,
+      });
+
+  @override
+  Future<AssistantResult> assist(
+    String workId, {
+    String? channelId,
+    List<String> situations = const [],
+    String? description,
+    List<String> evidenceIds = const [],
+  }) async {
+    calls++;
+    lastRequest = {
+      'channel_id': channelId,
+      'situations': situations,
+      'description': description,
+      'evidence_ids': evidenceIds,
+    };
+    await _latency(300);
+    final w = Work.fromJson(_rawWork(workId));
+    final text = (description ?? '').toLowerCase();
+    final corruption = situations.contains('corrupcion') || RegExp(r'coima|soborno|corrup').hasMatch(text);
+    final scores = <String, double>{
+      'contraloria': (w.status == WorkStatus.paralizada ? 3 : 1) + (situations.contains('paralizada') ? 2 : 0),
+      'defensoria': situations.contains('afecta_servicio') ? 3 : 0,
+      'pcm': corruption ? 5 : 0,
+      'libro_reclamaciones': situations.contains('sin_respuesta') ? 2 : 0,
+      'medios': situations.contains('sin_respuesta') ? 1 : 0,
+    };
+    final ids = scores.keys.toList()..sort((a, b) => scores[b]!.compareTo(scores[a]!));
+    final cid = channelId ?? ids.first;
+    final ch = {..._channels[cid]!};
+    final entity = w.entity ?? 'MUNICIPALIDAD (ejemplo)';
+    ch['official_url'] = cid == 'libro_reclamaciones' ? 'https://www.gob.pe/municipalidad-ejemplo' : ch['url'];
+    final presunto = cid == 'pcm' ? 'presuntos hechos' : 'hechos';
+    final fields = <Map<String, dynamic>>[
+      if (cid == 'pcm')
+        {
+          'key': 'tipo_denuncia',
+          'label': 'Tipo de denuncia (anónima o con reserva de identidad)',
+          'requirement': 'obligatorio',
+          'filled_by': 'ciudadano',
+          'input_type': 'choice',
+          'options': _opts(['Con reserva de identidad', 'Anónima']),
+          'value': 'Con reserva de identidad',
+          'status': 'propuesta',
+        }
+      else
+        {
+          'key': 'tipo_denunciante',
+          'label': 'Tipo de denunciante',
+          'requirement': 'obligatorio',
+          'filled_by': 'ciudadano',
+          'input_type': 'choice',
+          'options': _opts(['Persona natural', 'Persona jurídica']),
+          'value': 'Persona natural',
+          'status': 'propuesta',
+        },
+      {
+        'key': 'dni',
+        'label': 'DNI',
+        'requirement': cid == 'pcm' ? 'condicional' : 'obligatorio',
+        'filled_by': 'ciudadano',
+        'input_type': 'text',
+        'value': null,
+        'status': 'pendiente',
+      },
+      {
+        'key': 'correo',
+        'label': 'Correo electrónico',
+        'requirement': 'obligatorio',
+        'filled_by': 'ciudadano',
+        'input_type': 'email',
+        'value': null,
+        'status': 'pendiente',
+      },
+      {
+        'key': 'entidad',
+        'label': 'Entidad pública involucrada',
+        'requirement': 'obligatorio',
+        'filled_by': 'obra',
+        'input_type': 'text',
+        'value': entity,
+        'status': 'propuesta',
+      },
+      {
+        'key': 'fecha_hechos',
+        'label': 'Fecha aproximada de los hechos',
+        'requirement': 'obligatorio',
+        'filled_by': 'obra',
+        'input_type': 'date',
+        'value': '2026-12-01',
+        'status': 'propuesta',
+      },
+      {
+        'key': 'descripcion',
+        'label': 'Descripción de los $presunto',
+        'requirement': 'obligatorio',
+        'filled_by': 'ia',
+        'input_type': 'textarea',
+        'min_chars': 50,
+        'max_chars': 3000,
+        'value': 'Me dirijo a ustedes respecto de la obra "${w.name}", a cargo de $entity. '
+            'Según las fuentes oficiales figura como ${w.status.label.toLowerCase()}. '
+            'Solicito que se verifiquen los $presunto descritos (texto de ejemplo).',
+        'status': 'propuesta',
+      },
+      {
+        'key': 'evidencias',
+        'label': 'Evidencias fotográficas o documentos',
+        'requirement': 'recomendado',
+        'filled_by': 'evidencia',
+        'input_type': 'file',
+        'value': evidenceIds.isEmpty ? null : '${evidenceIds.length} foto(s) de ObraCheck',
+        'status': evidenceIds.isEmpty ? 'pendiente' : 'propuesta',
+      },
+    ];
+    return AssistantResult.fromJson({
+      'work_id': workId,
+      'detected_situations': [...situations, if (corruption && !situations.contains('corrupcion')) 'corrupcion'],
+      'recommendations': [
+        for (final id in ids)
+          {
+            'channel_id': id,
+            'short_name': _channels[id]!['short_name'],
+            'score': scores[id],
+            'recommended': id == ids.first,
+            'reasons': id == ids.first
+                ? [
+                    if (id == 'pcm') 'Mencionas posibles actos de corrupción: la PCM recibe esas denuncias.',
+                    if (id == 'contraloria') 'La Contraloría supervisa la ejecución de obras públicas.',
+                    if (id != 'pcm' && id != 'contraloria') 'Coincide con lo que marcaste.',
+                  ]
+                : const [],
+          },
+      ],
+      'channel': ch,
+      'entity': {
+        'name': entity,
+        'gob_pe_url': 'https://www.gob.pe/municipalidad-ejemplo',
+        'search_url': 'https://www.gob.pe/busquedas?term=ejemplo',
+        'complaint_book_search_url': 'https://www.gob.pe/busquedas?term=libro%20de%20reclamaciones',
+      },
+      'proposal': {
+        'title': 'PROPUESTA — verifica cada dato antes de presentarlo',
+        'notice': 'Propuesta de EJEMPLO generada con datos ficticios. Corrobora cada campo.',
+        'copy_text': null,
+      },
+      'fields': fields,
+      'missing_required': ['dni', 'correo'],
+      'draft_engine': 'template',
+      'disclaimer': 'ObraCheck no presenta la denuncia por ti. Los datos personales no se envían ni se guardan.',
+    });
+  }
 }

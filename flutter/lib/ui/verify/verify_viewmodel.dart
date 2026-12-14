@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../config/app_config.dart';
@@ -7,20 +9,28 @@ import '../../data/models/work.dart';
 import '../../data/repositories/verification_repository.dart';
 import '../../data/repositories/work_repository.dart';
 import '../../data/services/api_client.dart';
+import '../../data/services/connectivity_service.dart';
+import '../../data/services/evidence_queue.dart';
 import '../../data/services/location_service.dart';
 import '../../data/services/photo_service.dart';
 
-enum VerifyPhase { editing, uploading, analyzing, done, failed }
+/// queued = guardada sin conexión («Pendiente de envío»).
+enum VerifyPhase { editing, uploading, analyzing, done, failed, queued }
 
 class VerifyViewModel extends ChangeNotifier {
   VerifyViewModel(this._works, this._verification, this._photos, this._location,
-      {Work? initialWork})
-      : selectedWork = initialWork;
+      {Work? initialWork, this.queue, ConnectivityService? connectivity})
+      : selectedWork = initialWork,
+        _net = connectivity;
 
   final WorkRepository _works;
   final VerificationRepository _verification;
   final PhotoService _photos;
   final LocationService _location;
+
+  /// Cola sin conexión (opcional: sin ella, un fallo de red se muestra como error).
+  final EvidenceQueue? queue;
+  final ConnectivityService? _net;
 
   // --- selección de obra
   List<Work> works = [];
@@ -63,17 +73,24 @@ class VerifyViewModel extends ChangeNotifier {
     return null;
   }
 
-  Future<void> loadWorks() async {
-    if (works.isNotEmpty || loadingWorks) return;
+  Timer? _searchTimer;
+
+  /// Búsqueda en el servidor (el dataset es grande para filtrarlo en el teléfono).
+  Future<void> loadWorks([String q = '']) async {
     loadingWorks = true;
     _notify();
     try {
-      works = await _works.getWorks();
+      works = (await _works.searchWorks(WorkQuery(q: q), limit: 40)).items;
     } catch (_) {
       works = [];
     }
     loadingWorks = false;
     _notify();
+  }
+
+  void searchWorks(String q) {
+    _searchTimer?.cancel();
+    _searchTimer = Timer(const Duration(milliseconds: 350), () => loadWorks(q));
   }
 
   void selectWork(Work w) {
@@ -109,8 +126,23 @@ class VerifyViewModel extends ChangeNotifier {
     analysis = null;
     phase = VerifyPhase.uploading;
     _notify();
+    final draft = _draft();
+    final net = _net;
+    if (evidence == null && queue != null && net != null && !await net.isOnline()) {
+      return _enqueue(draft);
+    }
     try {
-      evidence ??= await _verification.submitEvidence(EvidenceDraft(
+      evidence ??= await _verification.submitEvidence(draft);
+      await _analyze();
+    } on ApiException catch (e) {
+      if (evidence == null && queue != null && e.statusCode == 0) return _enqueue(draft);
+      _fail(e.message);
+    } catch (_) {
+      _fail('No pudimos enviar tu verificación. Tu información no se perdió: puedes reintentar.');
+    }
+  }
+
+  EvidenceDraft _draft() => EvidenceDraft(
         workId: selectedWork!.id,
         photoPath: photoPath!,
         capturedAt: capturedAt ?? DateTime.now().toUtc(),
@@ -119,13 +151,14 @@ class VerifyViewModel extends ChangeNotifier {
         lon: lon,
         accuracyM: accuracyM,
         notes: notes.trim().isEmpty ? null : notes.trim(),
-      ));
-      await _analyze();
-    } on ApiException catch (e) {
-      _fail(e.message);
-    } catch (_) {
-      _fail('No pudimos enviar tu verificación. Tu información no se perdió: puedes reintentar.');
-    }
+      );
+
+  /// Sin red: se guarda (foto, observaciones, notas, GPS, captured_at) y se
+  /// envía sola al recuperar la conexión. No se analiza en el teléfono.
+  Future<void> _enqueue(EvidenceDraft d) async {
+    await queue!.enqueue(d, workName: selectedWork?.name);
+    phase = VerifyPhase.queued;
+    _notify();
   }
 
   /// Reintenta solo el análisis, sin volver a subir la foto.
@@ -197,6 +230,7 @@ class VerifyViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _searchTimer?.cancel();
     super.dispose();
   }
 }

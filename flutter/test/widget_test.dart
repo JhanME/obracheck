@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:obracheck/config/app_config.dart';
+import 'package:obracheck/data/models/media.dart';
+import 'package:obracheck/data/repositories/media_repository.dart';
+import 'package:obracheck/data/services/api_client.dart';
+import 'package:obracheck/ui/work_detail/work_media_section.dart';
+import 'package:obracheck/ui/work_detail/work_media_viewmodel.dart';
 import 'package:obracheck/core/catalogs.dart';
 import 'package:obracheck/core/formatters.dart';
 import 'package:obracheck/data/mock/mock_repositories.dart';
@@ -9,6 +14,7 @@ import 'package:obracheck/data/models/subscription.dart';
 import 'package:obracheck/data/models/verification.dart';
 import 'package:obracheck/data/models/work.dart';
 import 'package:obracheck/data/models/work_detail.dart';
+import 'package:obracheck/data/models/work_results.dart';
 import 'package:obracheck/data/services/location_service.dart';
 import 'package:obracheck/data/services/photo_service.dart';
 import 'package:obracheck/ui/alerts/alerts_view.dart';
@@ -28,10 +34,31 @@ class _FakeLocation extends LocationService {
       : LocationResult(point: point, accuracyM: 10);
 }
 
+class _NoMediaEndpoint implements MediaRepository {
+  @override
+  Future<WorkMedia> getWorkMedia(String workId) async => throw ApiException(404, 'not_found', 'Not Found');
+}
+
 /// Pruebas mapeadas a los criterios T01–T12 de la especificación
 /// (los que dependen del frontend).
 void main() {
   group('Modelos', () {
+    test('v0.3: location_source y truncated del mapa', () {
+      final m = MapWorks.fromJson({
+        'items': [
+          {'id': '1', 'name': 'x', 'lat': -12.0, 'lon': -77.0, 'geo_quality': 'valid', 'location_source': 'investment'},
+          {'id': '2', 'name': 'y', 'lat': -12.1, 'lon': -77.0, 'geo_quality': 'valid', 'location_source': 'work'},
+        ],
+        'excluded_unlocated': 3,
+        'truncated': true,
+      });
+      expect(m.truncated, isTrue);
+      expect(m.excludedUnlocated, 3);
+      expect(m.items.first.isApproximate, isTrue);
+      expect(m.items.last.isApproximate, isFalse);
+      expect(GeoBounds(-12.1, -77.1, -12.0, -77.0).toQuery(), '-77.10000,-12.10000,-77.00000,-12.00000');
+    });
+
     test('T02: coordenada inválida o dudosa no va al mapa', () {
       expect(Work.fromJson({'id': '1', 'name': 'x', 'lat': 0, 'lon': 0, 'geo_quality': 'valid'}).hasValidLocation,
           isFalse, reason: '(0,0) está fuera de Perú');
@@ -82,14 +109,36 @@ void main() {
       works = MockWorkRepository(subs);
     });
 
-    test('T02: Explorar excluye del mapa las obras sin ubicación válida', () async {
-      final vm = ExploreViewModel(works, LocationService());
-      await vm.load();
-      expect(vm.filtered.map((w) => w.id), containsAll(['w_011', 'w_012']),
-          reason: 'siguen accesibles por búsqueda');
+    test('T02: el mapa excluye obras sin ubicación válida; la lista las conserva', () async {
+      final vm = ExploreViewModel(works, _FakeLocation(null));
+      await vm.init();
+      vm.onViewportChanged(GeoBounds.around(AppConfig.limaCenter, 40));
+      await vm.loadMap();
       expect(vm.mapWorks.map((w) => w.id), isNot(contains('w_011')));
       expect(vm.mapWorks.map((w) => w.id), isNot(contains('w_012')));
       expect(vm.hiddenFromMap, 2);
+      await vm.loadList();
+      expect(vm.listItems.map((w) => w.id), containsAll(['w_011', 'w_012']),
+          reason: 'siguen accesibles por búsqueda');
+    });
+
+    test('v0.3: el mapa solo pide el área visible (bbox)', () async {
+      final vm = ExploreViewModel(works, _FakeLocation(null));
+      vm.onViewportChanged(GeoBounds.around(const LatLng(-12.21, -76.94), 2)); // Villa El Salvador
+      await vm.loadMap();
+      expect(vm.mapWorks.map((w) => w.id), ['w_006']);
+    });
+
+    test('v0.3: ficha con ubicación aproximada, monto reportado y detalles', () async {
+      final d = await works.getWorkDetail('w_001');
+      expect(d.work.isApproximate, isTrue);
+      expect(d.locationNote, isNotNull);
+      expect(d.reportedAmount, 5050000.0);
+      expect(d.details.contractor, isNotNull);
+      expect(d.details.sourceUrl, startsWith('https://'));
+      final exact = await works.getWorkDetail('w_008');
+      expect(exact.work.isApproximate, isFalse);
+      expect(exact.details.isEmpty, isTrue);
     });
 
     test('Inicio: mapa centrado en el usuario con obras cercanas ordenadas', () async {
@@ -97,7 +146,8 @@ void main() {
       final vm = ExploreViewModel(works, _FakeLocation(here));
       await vm.init();
       expect(vm.mapCenter, here);
-      expect(vm.nearby.first.id, 'w_001');
+      expect(vm.nearby.take(2).map((w) => w.id), containsAll(['w_001', 'w_013']),
+          reason: 'misma inversión: mismo punto');
       expect(vm.nearby.every((w) => vm.distanceTo(w)! <= ExploreViewModel.nearbyRadiusKm), isTrue);
       expect(vm.nearby.map((w) => w.id), isNot(contains('w_011')), reason: 'T02');
     });
@@ -120,9 +170,11 @@ void main() {
       await vm.load();
       vm.setCenter(const LatLng(-11.9852, -77.0031)); // punto manual (SJL)
       vm.setRadius(1);
-      final in1 = vm.worksInRadius.length;
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      final in1 = vm.radiusCount!;
       vm.setRadius(10);
-      final in10 = vm.worksInRadius.length;
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      final in10 = vm.radiusCount!;
       expect(in1, greaterThanOrEqualTo(1));
       expect(in10, greaterThan(in1));
     });
@@ -143,9 +195,8 @@ void main() {
     });
 
     Future<VerifyViewModel> verify(String workId, Set<String> obs) async {
-      final all = await works.getWorks();
       final vm = VerifyViewModel(works, MockVerificationRepository(), PhotoService(), LocationService(),
-          initialWork: all.firstWhere((w) => w.id == workId));
+          initialWork: (await works.getWorkDetail(workId)).work);
       vm.photoPath = '/tmp/foto.jpg';
       obs.forEach(vm.toggleObservation);
       await vm.submit();
@@ -182,5 +233,45 @@ void main() {
     expect(find.textContaining('S/'), findsNothing);
     expect(find.textContaining('Av. Próceres'), findsNothing);
     expect(vm.unreadCount, 2);
+  });
+
+  group('En los medios', () {
+    test('consulta mientras está pendiente y termina con noticias; sin redes en obra normal', () async {
+      final vm = WorkMediaViewModel(MockMediaRepository(), 'w_001');
+      await vm.load();
+      expect(vm.phase, MediaPhase.done);
+      expect(vm.news, isNotEmpty);
+      expect(vm.showSocial, isFalse, reason: 'redes solo en casos extremos');
+    }, timeout: const Timeout(Duration(seconds: 20)));
+
+    test('backend sin el endpoint (404) → se oculta la sección', () async {
+      final vm = WorkMediaViewModel(_NoMediaEndpoint(), 'w_001');
+      await vm.load();
+      expect(vm.phase, MediaPhase.unavailable);
+    });
+
+    testWidgets('obra paralizada: redes aparte, colapsadas, "No verificado" y aviso visible', (tester) async {
+      final vm = WorkMediaViewModel(MockMediaRepository(), 'w_002');
+      await tester.runAsync(vm.load);
+      expect(vm.showSocial, isTrue);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: ChangeNotifierProvider.value(
+            value: vm,
+            child: const SingleChildScrollView(child: WorkMediaSection()),
+          ),
+        ),
+      ));
+      expect(find.text('En los medios'), findsOneWidget);
+      expect(find.text('Redes sociales'), findsOneWidget);
+      expect(find.text('No verificado'), findsOneWidget);
+      expect(find.textContaining('NO verificadas'), findsOneWidget);
+      // Colapsada: la publicación no se ve hasta expandir.
+      expect(find.textContaining('Contiene acusaciones'), findsNothing);
+      await tester.ensureVisible(find.text('Redes sociales'));
+      await tester.tap(find.text('Redes sociales'));
+      await tester.pump();
+      expect(find.textContaining('Contiene acusaciones sin verificar'), findsOneWidget);
+    });
   });
 }

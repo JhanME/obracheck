@@ -98,6 +98,41 @@ class WorkDocument {
       );
 }
 
+/// `details` de la ficha (v0.3): solo trae las claves con dato.
+class WorkExtraDetails {
+  const WorkExtraDetails({
+    this.codigoInfobras,
+    this.workType,
+    this.modality,
+    this.contractor,
+    this.sourceUrl,
+    this.districts = const [],
+  });
+  final String? codigoInfobras;
+  final String? workType;
+  final String? modality;
+  final String? contractor;
+  final String? sourceUrl;
+  final List<String> districts;
+
+  bool get isEmpty =>
+      codigoInfobras == null &&
+      workType == null &&
+      modality == null &&
+      contractor == null &&
+      sourceUrl == null &&
+      districts.isEmpty;
+
+  factory WorkExtraDetails.fromJson(Map<String, dynamic> j) => WorkExtraDetails(
+        codigoInfobras: asString(j['codigo_infobras']),
+        workType: asString(j['work_type']),
+        modality: asString(j['modality']),
+        contractor: asString(j['contractor']),
+        sourceUrl: asString(j['source_url']),
+        districts: asStringList(j['districts']),
+      );
+}
+
 /// Respuesta de `GET /works/{id}` (ficha de obra).
 class WorkDetail {
   const WorkDetail({
@@ -113,6 +148,9 @@ class WorkDetail {
     this.dataNotes = const [],
     this.lastUpdatedAt,
     this.isFollowing,
+    this.locationNote,
+    this.reportedAmount,
+    this.details = const WorkExtraDetails(),
   });
 
   final Work work;
@@ -127,6 +165,13 @@ class WorkDetail {
   final List<String> dataNotes;
   final DateTime? lastUpdatedAt;
   final bool? isFollowing;
+
+  /// Aviso cuando la ubicación es aproximada (v0.3); null si es exacta.
+  final String? locationNote;
+
+  /// "Monto de obra" de INFOBRAS: NO es presupuesto (mostrar "Monto reportado").
+  final double? reportedAmount;
+  final WorkExtraDetails details;
 
   Source? source(String? id) =>
       id == null ? null : sources.where((s) => s.id == id).firstOrNull;
@@ -155,6 +200,11 @@ class WorkDetail {
       dataNotes: asStringList(j['data_notes']),
       lastUpdatedAt: asDate(j['last_updated_at']),
       isFollowing: j['is_following'] is bool ? j['is_following'] as bool : null,
+      locationNote: asString(j['location_note']),
+      reportedAmount: asDouble(j['reported_amount']),
+      details: j['details'] is Map
+          ? WorkExtraDetails.fromJson(Map<String, dynamic>.from(j['details'] as Map))
+          : const WorkExtraDetails(),
     );
   }
 }

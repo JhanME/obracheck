@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../config/app_config.dart';
 import '../../core/catalogs.dart';
 import '../../data/models/subscription.dart';
 import '../../data/models/work.dart';
+import '../../data/models/work_results.dart';
 import '../../data/repositories/subscription_repository.dart';
 import '../../data/repositories/work_repository.dart';
 import '../../data/services/api_client.dart';
@@ -30,8 +32,14 @@ class ZoneViewModel extends ChangeNotifier {
 
   Subscription _saved = Subscription.defaults;
   Subscription draft = Subscription.defaults;
-  List<Work> works = [];
-  List<String> districts = [];
+  List<Work> mapWorks = [];
+  List<District> districts = [];
+
+  /// Obras dentro del radio (lo cuenta el servidor; las dudosas no entran).
+  int? radiusCount;
+  bool counting = false;
+  Timer? _zoneTimer;
+  bool _disposed = false;
 
   bool loading = false;
   bool saving = false;
@@ -41,48 +49,78 @@ class ZoneViewModel extends ChangeNotifier {
 
   bool get dirty => !identical(draft, _saved);
 
-  /// Obras con ubicación válida dentro del radio (las dudosas no entran por radio).
-  List<Work> get worksInRadius {
-    final c = draft.center;
-    if (c == null) return const [];
-    return works
-        .where((w) => w.point != null && LocationService.distanceKm(c, w.point!) <= draft.radiusKm)
-        .toList();
-  }
-
-  List<Work> get mapWorks => works.where((w) => w.hasValidLocation).toList();
-
-  int get worksInDistricts => works.where((w) => draft.districts.contains(w.district)).length;
+  int get worksInDistricts => districts
+      .where((d) => draft.districts.contains(d.name))
+      .fold(0, (sum, d) => sum + (d.worksCount ?? 0));
 
   Future<void> load() async {
     loading = true;
     error = null;
-    notifyListeners();
+    _notify();
     try {
-      final r = await Future.wait([_subs.fetch(), _works.getWorks(), _works.getDistricts()]);
+      final r = await Future.wait([_subs.fetch(), _works.getDistricts()]);
       _saved = draft = r[0] as Subscription;
-      works = r[1] as List<Work>;
-      districts = r[2] as List<String>;
+      districts = r[1] as List<District>;
+      await _refreshZone();
     } on ApiException catch (e) {
       error = e.message;
     } catch (_) {
       error = 'No pudimos cargar tu configuración.';
     }
     loading = false;
-    notifyListeners();
+    _notify();
+  }
+
+  void _scheduleZone() {
+    _zoneTimer?.cancel();
+    _zoneTimer = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        await _refreshZone();
+      } catch (_) {}
+      _notify();
+    });
+  }
+
+  /// Marcadores alrededor del centro y conteo de obras dentro del radio.
+  Future<void> _refreshZone() async {
+    final c = draft.center ?? AppConfig.limaCenter;
+    final bbox = GeoBounds.around(c, draft.radiusKm * 1.4);
+    if (draft.center == null) {
+      mapWorks = (await _works.getMapWorks(bbox: bbox)).items;
+      radiusCount = null;
+      return;
+    }
+    counting = true;
+    _notify();
+    final r = await Future.wait([
+      _works.getMapWorks(bbox: bbox),
+      _works.searchWorks(WorkQuery(near: c, radiusKm: draft.radiusKm.toDouble()), limit: 1),
+    ]);
+    mapWorks = (r[0] as MapWorks).items;
+    final page = r[1] as WorkPage;
+    radiusCount = page.total ?? page.items.length;
+    counting = false;
   }
 
   void _edit(Subscription s) {
     draft = s;
-    notifyListeners();
+    _notify();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
   }
 
   void setEnabled(bool v) => _edit(draft.copyWith(enabled: v));
   void setRadiusEnabled(bool v) => _edit(draft.copyWith(radiusEnabled: v));
-  void setRadius(int km) => _edit(draft.copyWith(radiusKm: km));
+  void setRadius(int km) {
+    _edit(draft.copyWith(radiusKm: km));
+    _scheduleZone();
+  }
   void setCenter(LatLng p) {
     locationMessage = null;
     _edit(draft.copyWith(center: p, radiusEnabled: true));
+    _scheduleZone();
   }
 
   void setDistrictsEnabled(bool v) => _edit(draft.copyWith(districtsEnabled: v));
@@ -157,6 +195,8 @@ class ZoneViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _zoneTimer?.cancel();
     _sub.cancel();
     super.dispose();
   }

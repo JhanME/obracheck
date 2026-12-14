@@ -97,7 +97,9 @@ class _ZoneViewState extends State<ZoneView> {
                     const SizedBox(height: 8),
                     Text(s.center == null
                         ? 'Aún no eliges un centro.'
-                        : '${vm.worksInRadius.length} obra(s) dentro de ${s.radiusKm} km.'),
+                        : vm.counting || vm.radiusCount == null
+                            ? 'Contando obras…'
+                            : '${vm.radiusCount} obra(s) dentro de ${s.radiusKm} km.'),
                   ]),
                   // --- Distritos
                   SectionCard(title: 'Distritos', icon: Icons.location_city, children: [
@@ -111,9 +113,9 @@ class _ZoneViewState extends State<ZoneView> {
                     Wrap(spacing: 8, runSpacing: 4, children: [
                       for (final d in vm.districts)
                         FilterChip(
-                          label: Text(d),
-                          selected: s.districts.contains(d),
-                          onSelected: (_) => vm.toggleDistrict(d),
+                          label: Text(d.worksCount == null ? d.name : '${d.name} (${d.worksCount})'),
+                          selected: s.districts.contains(d.name),
+                          onSelected: (_) => vm.toggleDistrict(d.name),
                         ),
                     ]),
                   ]),

@@ -26,6 +26,20 @@ enum GeoQuality {
       values.firstWhere((g) => g.name == c, orElse: () => invalid);
 }
 
+/// Origen de la coordenada (v0.3). `investment` = punto de la inversión en
+/// GeoInvierte: aproximado y compartido por varias obras.
+enum LocationSource {
+  work,
+  investment,
+  unknown;
+
+  static LocationSource fromCode(String? c) => switch (c) {
+        'work' => work,
+        'investment' => investment,
+        _ => unknown,
+      };
+}
+
 /// Item de `GET /works` (resumen para lista y mapa).
 class Work {
   const Work({
@@ -44,6 +58,7 @@ class Work {
     this.endDate,
     this.lastUpdatedAt,
     this.distanceKm,
+    this.locationSource = LocationSource.unknown,
   });
 
   final String id;
@@ -61,6 +76,9 @@ class Work {
   final DateTime? endDate;
   final DateTime? lastUpdatedAt;
   final double? distanceKm;
+  final LocationSource locationSource;
+
+  bool get isApproximate => locationSource == LocationSource.investment;
 
   /// Solo obras con ubicación válida dentro de Perú van al mapa (T02).
   bool get hasValidLocation {
@@ -89,5 +107,6 @@ class Work {
         endDate: asDate(j['end_date']),
         lastUpdatedAt: asDate(j['last_updated_at']),
         distanceKm: asDouble(j['distance_km']),
+        locationSource: LocationSource.fromCode(asString(j['location_source'])),
       );
 }
